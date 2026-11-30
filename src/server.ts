@@ -5,12 +5,15 @@ import { registerBrowserTool } from "./tools/browser.js";
 import { registerAutoTool } from "./tools/auto.js";
 import { registerSerpTool } from "./tools/serp.js";
 import { registerSendTool } from "./tools/send.js";
+import { canSendData, isOAuthRequest } from "./auth.js";
 import { registerResourceHandler } from "./resources.js";
 import { registerPrompts } from "./prompts.js";
 
 const SHARED_LIST_CACHE = { ttlMs: 3_600_000, cacheScope: "public" } as const;
+const PRIVATE_LIST_CACHE = { ttlMs: 3_600_000, cacheScope: "private" } as const;
 
 export function createServer(): McpServer {
+  const listCache = isOAuthRequest() ? PRIVATE_LIST_CACHE : SHARED_LIST_CACHE;
   const server = new McpServer({
     name: "foura-mcp",
     title: "FourA",
@@ -27,10 +30,10 @@ export function createServer(): McpServer {
     ],
   }, {
     cacheHints: {
-      "server/discover": SHARED_LIST_CACHE,
-      "tools/list": SHARED_LIST_CACHE,
-      "prompts/list": SHARED_LIST_CACHE,
-      "resources/templates/list": SHARED_LIST_CACHE,
+      "server/discover": listCache,
+      "tools/list": listCache,
+      "prompts/list": listCache,
+      "resources/templates/list": listCache,
     },
   });
 
@@ -39,7 +42,7 @@ export function createServer(): McpServer {
   registerBrowserTool(server);
   registerAutoTool(server);
   registerSerpTool(server);
-  registerSendTool(server);
+  if (canSendData()) registerSendTool(server);
   registerResourceHandler(server);
   registerPrompts(server);
 

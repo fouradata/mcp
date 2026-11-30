@@ -2,7 +2,8 @@ import express, { type Request, type Response, type NextFunction } from "express
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { toNodeHandler } from "@modelcontextprotocol/node";
 import { createServer } from "./server.js";
-import { withApiKey } from "./auth.js";
+import { withApiKey, withOAuthGrant } from "./auth.js";
+import { looksLikeJwt, oauthConfigFromEnv, oauthResolver, protectedResourceMetadata, wwwAuthenticate } from "./oauth.js";
 import { LANDING_REDIRECT, LLMS_TXT } from "./landing.js";
 
 const PORT = Number(process.env.PORT ?? 3076);
@@ -94,7 +95,16 @@ function extractBearer(req: Request): string | null {
   return null;
 }
 
-const WWW_AUTHENTICATE = 'Bearer realm="foura-mcp"';
+const OAUTH = oauthConfigFromEnv();
+const resolveOAuth = OAUTH ? oauthResolver(OAUTH) : null;
+const WWW_AUTHENTICATE = wwwAuthenticate(OAUTH);
+
+if (OAUTH) {
+  const metadata = protectedResourceMetadata(OAUTH);
+  app.get(["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"], (_req, res) => {
+    res.set("Access-Control-Allow-Origin", "*").set("Cache-Control", "public, max-age=3600").json(metadata);
+  });
+}
 
 const KEY_REQUIRED_METHODS = new Set(["tools/call", "resources/read"]);
 
@@ -112,6 +122,26 @@ app.post(
   validateOriginAndHost,
   async (req: Request, res: Response) => {
     const apiKey = extractBearer(req);
+    if (apiKey && resolveOAuth && looksLikeJwt(apiKey)) {
+      const resolved = await resolveOAuth(apiKey);
+      if (!resolved.ok) {
+        if (resolved.reason === "invalid_token") {
+          jsonRpcError(res, 401, -32001, "This FourA connection is no longer valid. Connect FourA again.", {
+            "WWW-Authenticate": wwwAuthenticate(OAUTH, "invalid_token"),
+          });
+        } else {
+          jsonRpcError(res, 503, -32000, "FourA could not check this connection right now. Try again in a few seconds.", { "Retry-After": "5" });
+        }
+        return;
+      }
+      try {
+        await withOAuthGrant(resolved.grant.key, resolved.grant.scopes, () => mcpHandler(req, res, req.body));
+      } catch (err) {
+        logHandlerError(err as Error);
+        if (!res.headersSent) jsonRpcError(res, 500, -32603, "Internal server error");
+      }
+      return;
+    }
     const calls = Array.isArray(req.body) ? req.body : [req.body];
     const needsKey = calls.some(
       (c) => c && typeof c.method === "string" && KEY_REQUIRED_METHODS.has(c.method),

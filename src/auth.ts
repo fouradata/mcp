@@ -1,13 +1,31 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-const apiKeyContext = new AsyncLocalStorage<string>();
+interface RequestAuth {
+  key: string;
+  scopes: string[] | null;
+}
+
+const authContext = new AsyncLocalStorage<RequestAuth>();
 
 export function withApiKey<T>(key: string, fn: () => Promise<T>): Promise<T> {
-  return apiKeyContext.run(key, fn);
+  return authContext.run({ key, scopes: null }, fn);
+}
+
+export function withOAuthGrant<T>(key: string, scopes: string[], fn: () => Promise<T>): Promise<T> {
+  return authContext.run({ key, scopes }, fn);
+}
+
+export function isOAuthRequest(): boolean {
+  return Array.isArray(authContext.getStore()?.scopes);
+}
+
+export function canSendData(): boolean {
+  const scopes = authContext.getStore()?.scopes;
+  return !Array.isArray(scopes) || scopes.includes("write");
 }
 
 export function getApiKey(): string {
-  const fromContext = apiKeyContext.getStore();
+  const fromContext = authContext.getStore()?.key;
   if (fromContext !== undefined) {
     if (fromContext) return fromContext;
     throw new Error(
