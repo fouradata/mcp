@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { getApiKey } from "../auth.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
 import { storePayload, THRESHOLD_BYTES } from "../resources.js";
-import { readUpstreamMeta, planLimitCode, planRetryAfter } from "../upstream.js";
+import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
 
 function extractContentTypeFromObject(headers: unknown): string | null {
   if (!headers || typeof headers !== "object") return null;
@@ -85,7 +85,6 @@ const BrowserCookieInputSchema = z.object({
   domain: z.string().optional().describe("Cookie domain (e.g. .example.com). Omit to scope it to the navigated URL's host."),
 });
 
-// Browser cookie fields vary by version, so the schema accepts additional properties.
 const CdpCookieSchema = z
   .object({
     name: z.string(),
@@ -102,24 +101,19 @@ const CdpCookieSchema = z
   .catchall(z.unknown());
 
 const browserOutputShape = {
-  // Success - the upstream response shape
   status: z.number().int().optional().describe("HTTP status code from the target page. `0` indicates the navigation failed before any HTTP response (DNS / connection refused / timeout) - check the `error` field for the underlying reason."),
-  // Header values can be a string or an array of strings.
   headers: z
     .record(z.string(), z.unknown())
     .optional()
     .describe("Response headers as a flat key-value object. Values are typically strings but may be arrays for repeated headers."),
-  // Browser output can contain either HTML text or parsed JSON.
   body: z
     .union([z.string(), z.record(z.string(), z.unknown())])
     .optional()
     .describe("Fully-rendered page content. String HTML when content-type is HTML; object when the page returned JSON and it was auto-parsed. Field is named `body`, not `data`. Omitted when offloaded."),
   cookies: z.array(CdpCookieSchema).optional().describe("Full cookie objects collected after navigation, including name, value, domain, path, expiry, and same-site settings."),
   userAgent: z.string().optional().describe("The User-Agent the browser session presented"),
-  // Resource-link fields used when the response body is offloaded.
   offloaded_resource_uri: z.string().optional().describe("foura-mcp://payload/<uuid>. Pass this URI to resources/read to retrieve the offloaded body."),
   size_bytes: z.number().int().optional().describe("Total offloaded body size in bytes"),
-  // Error path
   error: z.string().optional().describe("Human-readable error message"),
   service: z.enum(["single", "proxy", "browser", "api"]).optional(),
   retryAfter: z.number().optional(),
@@ -244,7 +238,7 @@ export function registerBrowserTool(server: McpServer): void {
           content: [
             {
               type: "text",
-              text: `FourA browser - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}`,
+              text: `FourA browser - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}${spendLabel(upstreamMeta)}`,
             },
           ],
           structuredContent: {
@@ -260,14 +254,12 @@ export function registerBrowserTool(server: McpServer): void {
       if (res.statusCode < 200 || res.statusCode >= 300) {
         const e = parsed as Record<string, unknown>;
         const errMsg = typeof e.error === "string" ? e.error : "Unknown";
-        // A refusal raised by the caller's own plan names the limit; keeping that name is the
-        // difference between "wait, or change the plan" and "the site blocked us, try again".
         const planCode = planLimitCode(e, res.headers);
         const retryAfter = typeof e.retryAfter === "number" ? e.retryAfter : planRetryAfter(e);
         const retryStr = typeof retryAfter === "number" ? ` · retry ${retryAfter}s` : "";
         return {
           isError: true,
-          content: [{ type: "text", text: `FourA browser error ${res.statusCode}: ${errMsg}${retryStr}` }],
+          content: [{ type: "text", text: `FourA browser error ${res.statusCode}: ${errMsg}${retryStr}${spendLabel(upstreamMeta)}` }],
           structuredContent: {
             ...upstreamMeta,
             ...e,
@@ -288,7 +280,6 @@ export function registerBrowserTool(server: McpServer): void {
         error?: unknown;
       };
 
-      // A transport-200 response can still carry a navigation or validation error.
       if (typeof parsedObj.error === "string" && parsedObj.error.length > 0) {
         const innerStatus = typeof parsedObj.status === "number" ? parsedObj.status : 0;
         return {
@@ -296,7 +287,7 @@ export function registerBrowserTool(server: McpServer): void {
           content: [
             {
               type: "text",
-              text: `FourA browser - page failure (status ${innerStatus}): ${parsedObj.error}`,
+              text: `FourA browser - page failure (status ${innerStatus}): ${parsedObj.error}${spendLabel(upstreamMeta)}`,
             },
           ],
           structuredContent: {

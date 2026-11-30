@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { getApiKey } from "../auth.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
 import { storePayload, THRESHOLD_BYTES } from "../resources.js";
-import { readUpstreamMeta, planLimitCode, planRetryAfter } from "../upstream.js";
+import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
 
 function extractContentType(headers: unknown): string | null {
   if (!Array.isArray(headers)) return null;
@@ -88,8 +88,8 @@ const ProxyValidateSchema = z
   .object({
     status: z
       .object({
-        accept: z.array(z.number().int()).optional().describe("HTTP status codes to treat as success"),
-        fail: z.array(z.number().int()).optional().describe("HTTP status codes to treat as failure"),
+        accept: z.array(z.number().int()).min(1).optional().describe("HTTP status codes to treat as success"),
+        fail: z.array(z.number().int()).min(1).optional().describe("HTTP status codes to treat as failure"),
       })
       .optional()
       .describe("Status-code validation: which HTTP status codes count as success (accept) or failure (fail)."),
@@ -108,8 +108,8 @@ const ProxyValidateSchema = z
       .describe("Header validation: pass when an accepted header matches, fail when a blocklisted header matches."),
     data: z
       .object({
-        accept: z.array(z.string()).optional().describe("Substrings the response body must contain to pass."),
-        fail: z.array(z.string()).optional().describe("Substrings that, if present in the body, mark the response as failed."),
+        accept: z.array(z.string()).min(1).optional().describe("Substrings the response body must contain to pass."),
+        fail: z.array(z.string()).min(1).optional().describe("Substrings that, if present in the body, mark the response as failed."),
       })
       .optional()
       .describe("Body validation: pass when the body contains an expected substring (accept), fail when it contains a blocked one (fail)."),
@@ -117,9 +117,6 @@ const ProxyValidateSchema = z
   .optional()
   .describe("Per-attempt response validation. A proxy attempt that fails these checks is treated as failed and the next proxy is tried.");
 
-// Inner DwRequest - matches the upstream API types/src/single.ts DwRequestSchema
-// (which is what /api/proxy/ inner.request validates against). Method is
-// permissive z.string() not enum . All optionals match upstream.
 const ProxyInnerRequestSchema = z
   .object({
     method: z
@@ -172,8 +169,6 @@ const ProxyInnerRequestSchema = z
     "The inner HTTP request to send through each proxy attempt. Validation rules here determine when a proxy is treated as failed and retried.",
   );
 
-// the header array - same as single. Multi-value headers (Set-Cookie, Link)
-// can be a string or an array of strings.
 const ProxyResponseHeadersSchema = z
   .object({
     result: z
@@ -186,7 +181,6 @@ const ProxyResponseHeadersSchema = z
   })
   .catchall(z.union([z.string(), z.array(z.string())]));
 
-// Present only when the target ran a bot check on the way to the body.
 const DefenseSchema = z
   .object({
     solved: z.boolean().optional().describe("True when the check was met and `data` is the real page."),
@@ -195,9 +189,6 @@ const DefenseSchema = z
   .optional()
   .describe("Present when the target ran a bot check. When solved is false the body may be a challenge page: retry with a different browser, os, or version, or move to foura_browser.");
 
-// Attached to EVERY failed rotation: what the attempts actually ran into. One error string
-// reads the same whether every exit was blocked, every exit was dead, or the pages arrived
-// and the caller's own validate rule threw them away - three causes with opposite fixes.
 const AttemptReportSchema = z
   .object({
     total: z.number().int().optional(),
@@ -214,17 +205,12 @@ const AttemptReportSchema = z
   .describe("Why a failed rotation ran out of tries. Read `summary` first. Counts over `total` attempts: noResponse (the exit never answered), defense (a bot check was recognised, named in `vendors`), contentRejected (HTTP 200, no bot check, rejected only by your validate.data), statusRejected (rejected by your validate.status), other. `profilesTried` lists the browsers sent, `default` meaning the request went out as written. High contentRejected means the pages arrived and your own rule threw them away: fetch once with foura_single and no validate, then rewrite it.");
 
 const proxyOutputShape = {
-  // Success - PrResponse = DwResponse + {proxy, total}. The backend type
-  // also has an optional `proxyId` (number), but the public API encodes it
-  // into the `proxy` string and strips it from the response. We don't
-  // surface it in outputSchema - zod silently drops any stray copy.
   status: z.number().int().optional().describe("HTTP status code from the target (from the succeeding proxy attempt). `0` indicates every attempt failed before any HTTP response (DNS / connection refused / timeout) - check the `error` field for the underlying reason."),
   headers: z
     .union([z.array(ProxyResponseHeadersSchema), z.string(), z.record(z.string(), z.unknown())])
     .optional()
     .describe("Response headers per redirect hop, as an array of objects. Each entry has `result.{version, code, reason}` plus arbitrary header-name keys whose values are strings (or arrays of strings for multi-value headers like Set-Cookie / Link)."),
   data: z.unknown().optional().describe("Decoded response body. Omitted when offloaded."),
-  // total_time can be string | number | null per the upstream API types.
   total_time: z
     .union([z.number(), z.string(), z.null()])
     .optional()
@@ -256,10 +242,8 @@ const proxyOutputShape = {
     .number()
     .optional()
     .describe("Outer total time in seconds (proxy selection + retries + the successful inner attempt). Float."),
-  // Offload path - MCP layer adds these when body >= 50KB AND offload_large=true
   offloaded_resource_uri: z.string().optional().describe("foura-mcp://payload/<uuid>. Pass this URI to resources/read to retrieve the offloaded body."),
   size_bytes: z.number().int().optional().describe("Total offloaded body size in bytes"),
-  // Error path - includes PrResponseError shape: {error, request, total} (no status, no headers, no data)
   error: z.string().optional().describe("Human-readable error message"),
   service: z.enum(["single", "proxy", "browser", "api"]).optional(),
   retryAfter: z.number().optional(),
@@ -283,7 +267,6 @@ const proxyOutputShape = {
 
 const proxyInputShape = {
   request: ProxyInnerRequestSchema,
-  // Unlike foura_single, this timeout must be positive.
   maxTries: z
     .number()
     .int()
@@ -390,7 +373,7 @@ export function registerProxyTool(server: McpServer): void {
           content: [
             {
               type: "text",
-              text: `FourA proxy - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}`,
+              text: `FourA proxy - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}${spendLabel(upstreamMeta)}`,
             },
           ],
           structuredContent: {
@@ -406,14 +389,12 @@ export function registerProxyTool(server: McpServer): void {
       if (res.statusCode < 200 || res.statusCode >= 300) {
         const e = parsed as Record<string, unknown>;
         const errMsg = typeof e.error === "string" ? e.error : "Unknown";
-        // A refusal raised by the caller's own plan names the limit; keeping that name is the
-        // difference between "wait, or change the plan" and "the site blocked us, try again".
         const planCode = planLimitCode(e, res.headers);
         const retryAfter = typeof e.retryAfter === "number" ? e.retryAfter : planRetryAfter(e);
         const retryStr = typeof retryAfter === "number" ? ` · retry ${retryAfter}s` : "";
         return {
           isError: true,
-          content: [{ type: "text", text: `FourA proxy error ${res.statusCode}: ${errMsg}${retryStr}` }],
+          content: [{ type: "text", text: `FourA proxy error ${res.statusCode}: ${errMsg}${retryStr}${spendLabel(upstreamMeta)}` }],
           structuredContent: {
             ...upstreamMeta,
             ...e,
@@ -439,9 +420,6 @@ export function registerProxyTool(server: McpServer): void {
         request?: unknown;
       };
 
-      // A transport-200 response can still represent a failed rotation.
-      // forwards without overriding the response status. Without this check,
-      // foura-mcp would silently return "success" with a missing-data body.
       if (typeof parsedObj.error === "string" && parsedObj.error.length > 0) {
         const innerStatus = typeof parsedObj.status === "number" ? parsedObj.status : 0;
         return {
@@ -449,7 +427,7 @@ export function registerProxyTool(server: McpServer): void {
           content: [
             {
               type: "text",
-              text: `FourA proxy - all attempts failed: ${parsedObj.error}`,
+              text: `FourA proxy - all attempts failed: ${parsedObj.error}${spendLabel(upstreamMeta, (parsedObj as { attemptReport?: { total?: unknown } }).attemptReport?.total)}`,
             },
           ],
           structuredContent: {

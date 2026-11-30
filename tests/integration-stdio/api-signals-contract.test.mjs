@@ -1,9 +1,3 @@
-// The signals the FourA API publishes beside the body: credits, the request id, the class of
-// exit that delivered, and the reason a call was refused by the caller's own plan.
-//
-// Two of these exist ONLY in response headers on /single and /browser, and a plan refusal is a
-// 403 or 429 that looks exactly like a target refusing us until you read the reason. A tool that
-// drops them is a tool that tells an agent to retry work the plan has already stopped paying for.
 import { test, before, after, describe } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -306,8 +300,6 @@ describe("foura_auto takes exitClass, as foura_proxy does", () => {
 });
 
 describe("descriptions point only at fields that exist", () => {
-  // foura_auto's session.proxy told agents to pass the id to foura_proxy.proxy, a field foura_proxy
-  // has never had (0.8.0 and before). A description is read by a model that will send what it says.
   const descriptionsOf = (node, out = []) => {
     if (!node || typeof node !== "object") return out;
     if (typeof node.description === "string") out.push(node.description);
@@ -364,5 +356,88 @@ describe("descriptions point only at fields that exist", () => {
       const tool = tools.find((t) => t.name === name);
       assert.match(tool.outputSchema?.properties?.exitClass?.description ?? "", /foura_proxy or foura_auto/, name);
     }
+  });
+});
+
+describe("a failed call says what it spent in the text a client shows", () => {
+  test("foura_auto names credits, attempts and the request id", async () => {
+    enqueue(
+      { status: 403, error: "No attempt delivered validated content", attempts: 39, meta: { attempts: 39, credits: 177 } },
+      { headers: { "x-foura-credits": "177", "x-foura-request-id": "req-auto-1" } },
+    );
+    const result = await client.callTool("foura_auto", { url: "https://1.1.1.1/" });
+
+    assert.equal(result.isError, true);
+    assert.match(getTextContent(result), /could not deliver content \(status 403\): No attempt delivered validated content · 177cr · 39 attempts · request req-auto-1$/);
+    assert.equal(result.structuredContent.credits, 177);
+  });
+
+  test("foura_auto falls back to the body's credits when the header is absent", async () => {
+    enqueue({ status: 0, error: "Budget exhausted", attempts: 1, meta: { attempts: 1, credits: 4 } });
+    const result = await client.callTool("foura_auto", { url: "https://1.1.1.1/" });
+
+    assert.match(getTextContent(result), /Budget exhausted · 4cr · 1 attempt$/);
+  });
+
+  test("foura_proxy counts the attempts of its report", async () => {
+    enqueue(
+      { error: "Download maxTry limit reached", request: { request: target }, total: 12.1, attemptReport: { total: 25, summary: "25 attempt(s)" } },
+      { headers: { "x-foura-credits": "30", "x-foura-request-id": "req-proxy-1" } },
+    );
+    const result = await client.callTool("foura_proxy", { request: target });
+
+    assert.match(getTextContent(result), /all attempts failed: Download maxTry limit reached · 30cr · 25 attempts · request req-proxy-1$/);
+  });
+
+  test("foura_single and foura_browser name credits and the request id", async () => {
+    enqueue({ error: "Download failed", status: 0 }, { headers: { "x-foura-credits": "5", "x-foura-request-id": "req-single-3" } });
+    const single = await client.callTool("foura_single", { ...target });
+    assert.match(getTextContent(single), /upstream failure \(status 0\): Download failed · 5cr · request req-single-3$/);
+
+    enqueue({ error: "Navigation timeout", status: 0 }, { headers: { "x-foura-credits": "3", "x-foura-request-id": "req-browser-1" } });
+    const browser = await client.callTool("foura_browser", { url: "https://1.1.1.1/" });
+    assert.match(getTextContent(browser), /page failure \(status 0\): Navigation timeout · 3cr · request req-browser-1$/);
+  });
+
+  test("a transport error carries the spend too", async () => {
+    enqueue({ error: "Bad gateway" }, { status: 502, headers: { "x-foura-credits": "4", "x-foura-request-id": "req-auto-2" } });
+    const result = await client.callTool("foura_auto", { url: "https://1.1.1.1/" });
+
+    assert.match(getTextContent(result), /FourA auto error 502: Bad gateway · 4cr · request req-auto-2$/);
+  });
+
+  test("a failure without the headers keeps its old text exactly", async () => {
+    enqueue({ error: "Download failed", status: 0 });
+    const result = await client.callTool("foura_single", { ...target });
+
+    assert.equal(getTextContent(result), "FourA single - upstream failure (status 0): Download failed");
+  });
+});
+
+describe("validate lists hold at least one value where the API requires it", () => {
+  const empties = [
+    { status: { accept: [] } },
+    { status: { fail: [] } },
+    { data: { accept: [] } },
+    { data: { fail: [] } },
+  ];
+
+  test("foura_single and foura_proxy refuse an empty list before any upstream call", async () => {
+    for (const validate of empties) {
+      const before = requests.length;
+      const single = await client.callTool("foura_single", { ...target, validate });
+      assert.equal(single.isError, true, JSON.stringify(validate));
+      const proxy = await client.callTool("foura_proxy", { request: { ...target, validate } });
+      assert.equal(proxy.isError, true, JSON.stringify(validate));
+      assert.equal(requests.length, before, JSON.stringify(validate));
+    }
+  });
+
+  test("foura_auto still forwards an empty list, as the API accepts it there", async () => {
+    enqueue({ status: 200, data: "ok", meta: { rung: "probe", attempts: 1, credits: 1 } });
+    const result = await client.callTool("foura_auto", { url: "https://1.1.1.1/", validate: { status: { accept: [] } } });
+
+    assert.notEqual(result.isError, true);
+    assert.deepEqual(requests.at(-1).body.validate, { status: { accept: [] } });
   });
 });

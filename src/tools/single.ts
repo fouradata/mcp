@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { getApiKey } from "../auth.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
 import { storePayload, THRESHOLD_BYTES } from "../resources.js";
-import { readUpstreamMeta, planLimitCode, planRetryAfter } from "../upstream.js";
+import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
 
 function extractContentType(headers: unknown): string | null {
   if (!Array.isArray(headers)) return null;
@@ -22,8 +22,6 @@ function extractContentType(headers: unknown): string | null {
   return null;
 }
 
-// Derive a stable error code from upstream HTTP status + envelope.
-// LLM agents read `code` for retry / classify logic without parsing prose.
 function deriveCode(status: number, envelope: Record<string, unknown>): string {
   if (status === 400) return "bad_request";
   if (status === 401) return "auth_failed";
@@ -38,9 +36,6 @@ function deriveCode(status: number, envelope: Record<string, unknown>): string {
   }
   if (status >= 500) return "upstream_error";
   if (status >= 400) return "upstream_client_error";
-  // 2xx-with-error-body : curl failures and validate-fail bubble up
-  // as HTTP 200 + {error, status: <curl status>, ...}. Caller flags this
-  // as an error before reaching us.
   return "upstream_unknown";
 }
 
@@ -51,8 +46,8 @@ const SingleValidateSchema = z
   .object({
     status: z
       .object({
-        accept: z.array(z.number().int()).optional().describe("HTTP status codes to treat as success"),
-        fail: z.array(z.number().int()).optional().describe("HTTP status codes to treat as failure"),
+        accept: z.array(z.number().int()).min(1).optional().describe("HTTP status codes to treat as success"),
+        fail: z.array(z.number().int()).min(1).optional().describe("HTTP status codes to treat as failure"),
       })
       .optional()
       .describe("Status-code validation: which HTTP status codes count as success (accept) or failure (fail)."),
@@ -71,8 +66,8 @@ const SingleValidateSchema = z
       .describe("Header validation: pass when an accepted header matches, fail when a blocklisted header matches."),
     data: z
       .object({
-        accept: z.array(z.string()).optional().describe("Substrings the response body must contain"),
-        fail: z.array(z.string()).optional().describe("Substrings the response body must not contain"),
+        accept: z.array(z.string()).min(1).optional().describe("Substrings the response body must contain"),
+        fail: z.array(z.string()).min(1).optional().describe("Substrings the response body must not contain"),
       })
       .optional()
       .describe("Body validation: pass when the body contains an expected substring (accept), fail when it contains a blocked one (fail)."),
@@ -80,10 +75,6 @@ const SingleValidateSchema = z
   .optional()
   .describe("Post-fetch response validation. When the response fails these checks the tool returns an error envelope.");
 
-// One header entry per response in the redirect chain. `result` holds
-// the HTTP status line; all other keys are response header name -> value pairs.
-// Multi-value headers (Set-Cookie, Link, WWW-Authenticate, etc.) come as
-// `string | string[]` from the HTTP engine response-header.
 const ResponseHeadersSchema = z
   .object({
     result: z
@@ -96,7 +87,6 @@ const ResponseHeadersSchema = z
   })
   .catchall(z.union([z.string(), z.array(z.string())]));
 
-// Present only when the target ran a bot check on the way to the body.
 const DefenseSchema = z
   .object({
     solved: z.boolean().optional().describe("True when the check was met and `data` is the real page."),
@@ -106,11 +96,7 @@ const DefenseSchema = z
   .describe("Present when the target ran a bot check. When solved is false the body may be a challenge page: retry with a different browser, os, or version, or move to foura_proxy or foura_browser.");
 
 const singleOutputShape = {
-  // Success path - matches the upstream response shape
   status: z.number().int().optional().describe("HTTP status code from the target. `0` indicates the request failed before any HTTP response (DNS failure, connection refused, timeout) - check the `error` field for the underlying reason."),
-  // `Buffer | the header array` - Buffer when raw mode is requested upstream
-  // (we don't expose that mode but accept it permissively). Array entries
-  // support multi-value headers.
   headers: z
     .union([z.array(ResponseHeadersSchema), z.string(), z.record(z.string(), z.unknown())])
     .optional()
@@ -119,16 +105,13 @@ const singleOutputShape = {
     .unknown()
     .optional()
     .describe("Decoded response body. String by default; object when tryJsonData=true and the body parsed as JSON; serialized Buffer JSON shape (`{type:\"Buffer\", data:[byte, ...]}`, bytes 0-255) when returnBuffer=true - reconstruct with `Buffer.from(data.data)` in Node, `new Uint8Array(data.data)` elsewhere. Omitted when offloaded."),
-  // total_time can be string | number | null from the upstream API.
   total_time: z
     .union([z.number(), z.string(), z.null()])
     .optional()
     .describe("Wall-clock request duration in seconds. Number when present; string in some variants; null when the request never started."),
   defense: DefenseSchema,
-  // Resource-link fields used when the response body is offloaded.
   offloaded_resource_uri: z.string().optional().describe("foura-mcp://payload/<uuid>. Pass this URI to resources/read to retrieve the offloaded body."),
   size_bytes: z.number().int().optional().describe("Total offloaded body size in bytes"),
-  // Error path - common envelope across all FourA services (see foura.ai/docs/api/errors)
   error: z.string().optional().describe("Human-readable error message"),
   service: z.enum(["single", "proxy", "browser", "api"]).optional(),
   retryAfter: z.number().optional().describe("Seconds to wait before retrying (429/503)"),
@@ -147,7 +130,6 @@ const singleOutputShape = {
 };
 
 const singleInputShape = {
-  // Keep the method open for WebDAV, OData, GraphQL, and other HTTP extensions.
   method: z
     .string()
     .min(1)
@@ -188,7 +170,6 @@ const singleInputShape = {
       "Optional proxy. Two forms: (1) URL `http://host:port` or `socks5://host:port`; " +
       "(2) base36 ID from foura_proxy (e.g. `4DZ3VE`) to reuse the same exit. For rotation, use foura_proxy.",
     ),
-  // Use the public `proxy` string field for both URLs and encoded proxy IDs.
   timeout_ms: z.number().int().min(0).max(120_000).optional().describe("Overall request timeout in ms (max 120000, default 15000)"),
   connect_timeout_ms: z.number().int().min(0).max(120_000).optional().describe("Timeout in ms for establishing the TCP/TLS connection (0-120000). Omit to use the default."),
   accept_timeout_ms: z.number().int().min(0).max(120_000).optional().describe("Timeout in ms to receive the first response byte after the request is sent (0-120000). Omit for the default."),
@@ -210,7 +191,6 @@ const singleInputShape = {
     .describe("If true, response bodies of 50 KB or more are returned as a resource_link instead of inlined. Default false. Read the returned offloaded_resource_uri with resources/read."),
 };
 
-// Convert handler and output-validation failures into the documented error envelope.
 async function guardHandler(
   service: "single" | "proxy" | "browser",
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -291,7 +271,6 @@ export function registerSingleTool(server: McpServer): void {
         throw e;
       }
 
-      // Strip MCP-layer-only fields before forwarding upstream.
       const { offload_large, ...upstreamBody } = input;
 
       const res = await request(SINGLE_API_URL, {
@@ -316,7 +295,7 @@ export function registerSingleTool(server: McpServer): void {
           content: [
             {
               type: "text",
-              text: `FourA single - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}`,
+              text: `FourA single - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}${spendLabel(upstreamMeta)}`,
             },
           ],
           structuredContent: {
@@ -332,14 +311,12 @@ export function registerSingleTool(server: McpServer): void {
       if (res.statusCode < 200 || res.statusCode >= 300) {
         const e = parsed as Record<string, unknown>;
         const errMsg = typeof e.error === "string" ? e.error : "Unknown";
-        // A refusal raised by the caller's own plan names the limit; keeping that name is the
-        // difference between "wait, or change the plan" and "the site blocked us, try again".
         const planCode = planLimitCode(e, res.headers);
         const retryAfter = typeof e.retryAfter === "number" ? e.retryAfter : planRetryAfter(e);
         const retryStr = typeof retryAfter === "number" ? ` · retry ${retryAfter}s` : "";
         return {
           isError: true,
-          content: [{ type: "text", text: `FourA single error ${res.statusCode}: ${errMsg}${retryStr}` }],
+          content: [{ type: "text", text: `FourA single error ${res.statusCode}: ${errMsg}${retryStr}${spendLabel(upstreamMeta)}` }],
           structuredContent: {
             ...upstreamMeta,
             ...e,
@@ -353,7 +330,6 @@ export function registerSingleTool(server: McpServer): void {
 
       const parsedObj = parsed as { data?: unknown; headers?: unknown; status?: number; total_time?: unknown; error?: unknown };
 
-      // A transport-200 response can still carry a request or validation error.
       if (typeof parsedObj.error === "string" && parsedObj.error.length > 0) {
         const innerStatus = typeof parsedObj.status === "number" ? parsedObj.status : 0;
         return {
@@ -361,7 +337,7 @@ export function registerSingleTool(server: McpServer): void {
           content: [
             {
               type: "text",
-              text: `FourA single - upstream failure (status ${innerStatus}): ${parsedObj.error}`,
+              text: `FourA single - upstream failure (status ${innerStatus}): ${parsedObj.error}${spendLabel(upstreamMeta)}`,
             },
           ],
           structuredContent: {
@@ -417,5 +393,4 @@ export function registerSingleTool(server: McpServer): void {
   );
 }
 
-// Export helpers for unit and schema checks.
 export const __test = { deriveCode, ResponseHeadersSchema, singleInputShape, singleOutputShape, guardHandler };
