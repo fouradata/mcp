@@ -1,12 +1,9 @@
-// Audit hardening regressions - Origin/Host validation, WWW-Authenticate,
-// MCP-Protocol-Version, body size cap, request timeout, graceful shutdown.
-// All run against a LOCAL `node dist/http.js` so they're independent of the
-// deployed mcp.foura.ai.
 
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { request } from "undici";
-import { SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
+import { createServer } from "node:http";
+import { SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/server";
 import { startLocalServer } from "./_local-server.mjs";
 
 const TEST_KEY = process.env.FOURA_API_KEY
@@ -31,6 +28,40 @@ function initBody() {
 
 const CT = "application/json";
 const ACCEPT = "application/json, text/event-stream";
+const MODERN_ERA_VERSION = "2026-07-28";
+
+function modernCall(method, params, { version = MODERN_ERA_VERSION, header, name, key, base } = {}) {
+  const headers = {
+    "Content-Type": CT, Accept: ACCEPT,
+    "MCP-Protocol-Version": header ?? version,
+    "Mcp-Method": method,
+  };
+  if (name) headers["Mcp-Name"] = name;
+  if (key) headers.Authorization = `Bearer ${key}`;
+  return request(`${base ?? server.url}/mcp`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method,
+      params: {
+        ...params,
+        _meta: {
+          "io.modelcontextprotocol/protocolVersion": version,
+          "io.modelcontextprotocol/clientInfo": { name: "audit-test", version: "0.0.1" },
+          "io.modelcontextprotocol/clientCapabilities": {},
+        },
+      },
+    }),
+  });
+}
+
+async function readRpc(res) {
+  const text = await res.body.text();
+  const line = text.split("\n").filter((l) => l.startsWith("{") || l.startsWith("data: ")).pop();
+  return JSON.parse(line.startsWith("data: ") ? line.slice(6) : line);
+}
 
 describe("Origin and Host validation", () => {
   test("1. valid Host (127.0.0.1) + no Origin (server-to-server) -> accepted", async () => {
@@ -119,8 +150,6 @@ describe("Origin and Host validation", () => {
 });
 
 describe("WWW-Authenticate on 401", () => {
-  // Discovery is keyless since 0.4.4 (registries and gateways enumerate the
-  // server before a user supplies a key), so only execution challenges.
   test("1. missing Bearer -> discovery succeeds", async () => {
     const res = await request(`${server.url}/mcp`, {
       method: "POST",
@@ -145,18 +174,11 @@ describe("WWW-Authenticate on 401", () => {
     const wwwAuth = String(res.headers["www-authenticate"] ?? "");
     assert.ok(wwwAuth, "WWW-Authenticate header required on 401");
     assert.match(wwwAuth, /^Bearer realm="foura-mcp"/);
-    // 0.4.3 dropped the RFC 9728 resource_metadata parameter on purpose:
-    // advertising it makes OAuth-capable gateways start a flow this server
-    // does not implement. Re-adding it silently breaks those clients.
     assert.doesNotMatch(wwwAuth, /resource_metadata/);
   });
 });
 
 describe("MCP-Protocol-Version validation", () => {
-  // CLASS-LEVEL REGRESSION: every version the bundled SDK supports must
-  // pass our middleware. If a future SDK adds a new version, this test
-  // auto-extends. If we ever shadow the SDK's list with a stale hardcoded
-  // copy, this test breaks immediately.
   for (const version of SUPPORTED_PROTOCOL_VERSIONS) {
     test(`SDK version ${version} -> accepted`, async () => {
       const res = await request(`${server.url}/mcp`, {
@@ -174,11 +196,6 @@ describe("MCP-Protocol-Version validation", () => {
     });
   }
 
-  // Known client versions used for compatibility coverage.
-  // about in the wild + the protocol version each one sends in the
-  // MCP-Protocol-Version header. Update when a new client lands so we have
-  // an explicit reminder of what to test.
-  // Source of truth: the client's own source / network captures.
   const REAL_CLIENT_VERSIONS = [
     { client: "Claude Code 2.1.141 (Nov 2025)", version: "2025-11-25" },
     { client: "Claude Desktop (Nov 2025)", version: "2025-06-18" },
@@ -204,24 +221,29 @@ describe("MCP-Protocol-Version validation", () => {
     });
   }
 
-  test("unknown future date 9999-12-31 -> 400 with informative error", async () => {
+  test("a 2025-era version this server does not speak -> 400 naming the supported versions", async () => {
     const res = await request(`${server.url}/mcp`, {
       method: "POST",
       headers: {
         "Content-Type": CT, Accept: ACCEPT,
-        Authorization: `Bearer ${TEST_KEY}`,
-        "MCP-Protocol-Version": "9999-12-31",
+        "MCP-Protocol-Version": "2024-01-01",
       },
-      body: initBody(),
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
     });
     const body = await res.body.json();
     assert.equal(res.statusCode, 400);
-    assert.match(body.error.message, /Unsupported MCP-Protocol-Version/);
-    // Error must include the supported list so client devs can self-diagnose
     for (const v of SUPPORTED_PROTOCOL_VERSIONS) {
       assert.ok(body.error.message.includes(v),
         `error message must include ${v} so clients can see what we accept`);
     }
+  });
+
+  test("a modern version this server does not speak -> 400 -32022 naming 2026-07-28", async () => {
+    const res = await modernCall("server/discover", {}, { version: "2099-01-01" });
+    const body = await res.body.json();
+    assert.equal(res.statusCode, 400);
+    assert.equal(body.error.code, -32022);
+    assert.ok(body.error.data.supported.includes(MODERN_ERA_VERSION));
   });
 
   test("malformed string -> 400", async () => {
@@ -252,85 +274,84 @@ describe("MCP-Protocol-Version validation", () => {
   });
 });
 
-// Spec 2026-07-28 made MCP stateless: no initialize handshake, no session id,
-// per-request `_meta`. This server speaks the initialize-based ("legacy") era.
-// Clients that speak both eras probe by sending a modern request FIRST and
-// decide from the 400 body whether to fall back:
-//
-//   "If the body contains a recognized modern JSON-RPC error, the server speaks
-//    a modern version of MCP - retry using the advertised `supported` versions
-//    ... If the body is empty or is not a recognized modern JSON-RPC error,
-//    fall back to `initialize` and continue with the legacy version."
-//   -- 2026-07-28 / basic/transports/streamable-http#backward-compatibility
-//
-// So our rejection has to land in the FALLBACK branch. Today it does, but only
-// because -32602 happens not to be one of the three codes the spec reserves for
-// modern servers. That is an accident, and an accident that breaks silently:
-// every dual-era client would stop falling back and simply fail to connect,
-// with nothing on our side going red. This block makes it deliberate.
-const MODERN_ERA_VERSION = "2026-07-28";
-// Codes a modern server returns on 400. Emitting ANY of these tells a probing
-// client "I am modern, do not fall back".
-// -- 2026-07-28 / basic/index#error-codes
-const MODERN_ERA_ERROR_CODES = new Map([
-  [-32020, "HeaderMismatch"],
-  [-32021, "MissingRequiredClientCapability"],
-  [-32022, "UnsupportedProtocolVersion"],
-]);
-
-describe("dual-era client fallback (spec 2026-07-28)", () => {
-  const weSpeakModern = SUPPORTED_PROTOCOL_VERSIONS.includes(MODERN_ERA_VERSION);
-
-  test(`1. a client announcing ${MODERN_ERA_VERSION} is answered so it can fall back`, async () => {
-    const res = await request(`${server.url}/mcp`, {
-      method: "POST",
-      headers: {
-        "Content-Type": CT, Accept: ACCEPT,
-        "MCP-Protocol-Version": MODERN_ERA_VERSION,
-      },
-      body: initBody(),
-    });
-
-    if (weSpeakModern) {
-      // The SDK now carries the modern era. This whole block is obsolete:
-      // the server must ACCEPT the version, and the contract to pin becomes
-      // `server/discover` + per-request `_meta`, not the fallback path.
-      res.body.dump?.();
-      assert.notEqual(res.statusCode, 400,
-        `The bundled SDK lists ${MODERN_ERA_VERSION} in SUPPORTED_PROTOCOL_VERSIONS, so the ` +
-        "server must serve it instead of rejecting it. Rewrite this block for the modern era.");
-      return;
-    }
-
-    const body = await res.body.json();
-    assert.equal(res.statusCode, 400,
-      `${MODERN_ERA_VERSION} is not in the bundled SDK, so it must be rejected with 400`);
-
-    // A dual-era client reads the BODY to pick its branch, so an empty or
-    // unparseable body sends it down the deprecated HTTP+SSE probe instead.
-    assert.equal(body.jsonrpc, "2.0", "the 400 body must be a JSON-RPC error object");
-    assert.equal(typeof body.error?.code, "number", "the 400 body must carry an error code");
-    assert.ok(body.error.message, "the 400 body must carry a message clients can surface");
-
-    const modernName = MODERN_ERA_ERROR_CODES.get(body.error.code);
-    assert.equal(modernName, undefined,
-      `Rejecting with ${body.error.code} (${modernName}) tells a dual-era client this server ` +
-      "speaks the modern era, so it retries instead of falling back to initialize - and never " +
-      `connects. Use a code outside ${[...MODERN_ERA_ERROR_CODES.keys()].join(", ")} for as ` +
-      "long as this server is initialize-based.");
+describe("protocol 2026-07-28 and the 2025 era on one endpoint", () => {
+  test("1. server/discover answers without a key and names 2026-07-28", async () => {
+    const res = await modernCall("server/discover", {});
+    const body = await readRpc(res);
+    assert.equal(res.statusCode, 200);
+    assert.ok(body.result.supportedVersions.includes(MODERN_ERA_VERSION));
+    assert.equal(body.result.cacheScope, "public");
+    assert.ok(body.result.ttlMs > 0);
   });
 
-  test("2. after the rejection, the legacy initialize handshake still works", async () => {
-    // The half that actually matters to a user: the fallback the client makes
-    // must succeed. Keyless, because discovery is public since 0.4.4.
+  test("2. tools/list on 2026-07-28 lists the four tools, cacheable, with no dialect marker", async () => {
+    const res = await modernCall("tools/list", {});
+    const body = await readRpc(res);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(body.result.tools.map((t) => t.name), ["foura_single", "foura_proxy", "foura_browser", "foura_auto"]);
+    assert.equal(body.result.cacheScope, "public");
+    assert.ok(body.result.ttlMs > 0);
+    assert.equal(JSON.stringify(body.result.tools).includes('"$schema"'), false);
+  });
+
+  test("3. tools/call on 2026-07-28 without a key -> 401 + WWW-Authenticate", async () => {
+    const res = await modernCall("tools/call", { name: "foura_single", arguments: { method: "GET", url: "https://example.com/" } }, { name: "foura_single" });
+    res.body.dump?.();
+    assert.equal(res.statusCode, 401);
+    assert.match(res.headers["www-authenticate"] ?? "", /Bearer realm="foura-mcp"/);
+  });
+
+  test("4. tools/call on 2026-07-28 reaches the API with the caller's key", async () => {
+    const seen = [];
+    const upstream = createServer((req, res) => {
+      seen.push(req.headers["x-api-key"]);
+      req.resume();
+      req.on("end", () => {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ status: 200, data: "ok", total_time: 0.1 }));
+      });
+    });
+    await new Promise((r) => upstream.listen(0, "127.0.0.1", r));
+    const local = await startLocalServer({ env: { FOURA_API_BASE: `http://127.0.0.1:${upstream.address().port}` } });
+    try {
+      const res = await modernCall(
+        "tools/call",
+        { name: "foura_single", arguments: { method: "GET", url: "https://1.1.1.1/" } },
+        { name: "foura_single", key: "pk_test_modern", base: local.url },
+      );
+      const body = await readRpc(res);
+      assert.equal(res.statusCode, 200);
+      assert.notEqual(body.result.isError, true);
+      assert.deepEqual(seen, ["pk_test_modern"]);
+    } finally {
+      await local.close();
+      await new Promise((r) => upstream.close(r));
+    }
+  });
+
+  test("5. resources/read of a missing payload -> -32602 carrying the uri", async () => {
+    const uri = "foura-mcp://payload/00000000-0000-4000-8000-000000000000";
+    const res = await modernCall("resources/read", { uri }, { name: uri, key: "pk_test_modern" });
+    const body = await readRpc(res);
+    assert.equal(body.error.code, -32602);
+    assert.deepEqual(body.error.data, { uri });
+  });
+
+  test("6. a header that disagrees with the body -> 400 -32020", async () => {
+    const res = await modernCall("server/discover", {}, { header: "2025-11-25" });
+    const body = await res.body.json();
+    assert.equal(res.statusCode, 400);
+    assert.equal(body.error.code, -32020);
+  });
+
+  test("7. the 2025 initialize handshake still works without a key", async () => {
     const res = await request(`${server.url}/mcp`, {
       method: "POST",
       headers: { "Content-Type": CT, Accept: ACCEPT },
       body: initBody(),
     });
     res.body.dump?.();
-    assert.equal(res.statusCode, 200,
-      "a client that fell back to initialize must be served, or the probe was pointless");
+    assert.equal(res.statusCode, 200);
   });
 });
 
@@ -380,7 +401,6 @@ describe("request body size cap", () => {
 
 describe("graceful shutdown", () => {
   test("1. SIGTERM lets the server close cleanly", async () => {
-    // Start a separate instance, send SIGTERM, assert exit 0.
     const tmp = await startLocalServer();
     const before = Date.now();
     await tmp.close();

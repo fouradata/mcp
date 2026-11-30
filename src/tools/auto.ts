@@ -1,7 +1,8 @@
 import { request } from "undici";
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
+import { dialectNeutral } from "../schema.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
 import { storePayload, THRESHOLD_BYTES } from "../resources.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
@@ -260,8 +261,8 @@ export function registerAutoTool(server: McpServer): void {
         "those belongs there rather than here. One FourA API key authenticates every call, the result " +
         "reports the credits it spent, which is the sum of the attempts it made, and a refusal by your own " +
         "plan arrives as a plan_limit_ code with retryAfter rather than as a block by the target.",
-      inputSchema: autoInputShape,
-      outputSchema: autoOutputShape,
+      inputSchema: dialectNeutral(z.object(autoInputShape)),
+      outputSchema: dialectNeutral(z.object(autoOutputShape)),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -289,7 +290,7 @@ export function registerAutoTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.8.5 (auto)",
+          "User-Agent": "foura-mcp/0.9.0 (auto)",
         },
         body: JSON.stringify(upstreamBody),
         headersTimeout: 200_000,

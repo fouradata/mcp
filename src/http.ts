@@ -1,12 +1,12 @@
 import express, { type Request, type Response, type NextFunction } from "express";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
+import { createMcpHandler } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 import { createServer } from "./server.js";
 import { withApiKey } from "./auth.js";
 import { LANDING_REDIRECT, LLMS_TXT } from "./landing.js";
 
 const PORT = Number(process.env.PORT ?? 3076);
-const SERVER_VERSION = "0.8.5";
+const SERVER_VERSION = "0.9.0";
 
 function parseList(env: string | undefined, defaults: string[]): string[] {
   const raw = (env ?? "").trim();
@@ -73,24 +73,6 @@ function validateOriginAndHost(req: Request, res: Response, next: NextFunction):
   next();
 }
 
-function validateProtocolVersion(req: Request, res: Response, next: NextFunction): void {
-  const raw = req.header("mcp-protocol-version");
-  if (!raw) {
-    next();
-    return;
-  }
-  if (!SUPPORTED_PROTOCOL_VERSIONS.includes(raw)) {
-    jsonRpcError(
-      res,
-      400,
-      -32602,
-      `Unsupported MCP-Protocol-Version: ${raw}. Supported (from @modelcontextprotocol/sdk): ${SUPPORTED_PROTOCOL_VERSIONS.join(", ")}. Upgrade foura-mcp's SDK pin to extend.`,
-    );
-    return;
-  }
-  next();
-}
-
 app.get("/healthz", (_req, res) => {
   res.json({ ok: true, name: "foura-mcp", version: SERVER_VERSION });
 });
@@ -116,10 +98,18 @@ const WWW_AUTHENTICATE = 'Bearer realm="foura-mcp"';
 
 const KEY_REQUIRED_METHODS = new Set(["tools/call", "resources/read"]);
 
+const logHandlerError = (err: Error) => {
+  console.error("[foura-mcp] /mcp handler error:", err);
+};
+
+const mcpHandler = toNodeHandler(
+  createMcpHandler(() => createServer(), { legacy: "stateless", onerror: logHandlerError }),
+  { onerror: logHandlerError },
+);
+
 app.post(
   "/mcp",
   validateOriginAndHost,
-  validateProtocolVersion,
   async (req: Request, res: Response) => {
     const apiKey = extractBearer(req);
     const calls = Array.isArray(req.body) ? req.body : [req.body];
@@ -139,20 +129,9 @@ app.post(
     }
 
     try {
-      const mcp = createServer();
-      const transport = new StreamableHTTPServerTransport({
-        sessionIdGenerator: undefined,
-      });
-
-      res.on("close", () => {
-        transport.close();
-        mcp.close();
-      });
-
-      await mcp.connect(transport);
-      await withApiKey(apiKey ?? "", () => transport.handleRequest(req, res, req.body));
+      await withApiKey(apiKey ?? "", () => mcpHandler(req, res, req.body));
     } catch (err) {
-      console.error("[foura-mcp] /mcp handler error:", err);
+      logHandlerError(err as Error);
       if (!res.headersSent) {
         jsonRpcError(res, 500, -32603, "Internal server error");
       }

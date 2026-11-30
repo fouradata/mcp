@@ -2,6 +2,16 @@
 
 All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keepachangelog.com); [SemVer](https://semver.org).
 
+## [0.9.0] - 2026-11-30
+### Added
+- MCP protocol revision 2026-07-28 over Streamable HTTP and stdio: `server/discover`, a per-request `_meta` envelope, no `initialize` handshake. The earlier revisions (2025-11-25 back to 2024-10-07) are still served on the same endpoint and the same stdio process, so existing clients keep working unchanged.
+- On 2026-07-28 the results of `server/discover`, `tools/list`, `prompts/list` and `resources/templates/list` carry `ttlMs` (one hour) and `cacheScope: public`, so a client may reuse them instead of asking again.
+### Changed
+- Built on the MCP TypeScript SDK v2 (`@modelcontextprotocol/server` 2.4.0) instead of `@modelcontextprotocol/sdk` 1.x.
+- `tools/list` no longer carries `execution.taskSupport` on the tools. The input and output schemas are unchanged and still carry no `$schema` marker, so draft-07 and 2020-12 validators read them the same way.
+- `resources/read` of a payload that does not exist, or belongs to another API key, answers JSON-RPC `-32602` with the requested `uri` in `error.data`, as the protocol specifies; it answered `-32603` before.
+- A request whose `MCP-Protocol-Version` header disagrees with its body is refused with HTTP 400 and code `-32020`, and an unsupported 2026-era revision with `-32022` and the supported list in `error.data`.
+
 ## [0.8.5] - 2026-11-30
 ### Changed
 - A failed call's text now ends with the credits it spent, the attempts it made and its request id, when the API reported them, for example `12cr · 3 attempts · request <id>`. The same values were already in the structured result; a client that shows only the text now sees them too.

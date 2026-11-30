@@ -1,4 +1,3 @@
-// Human visitors get the product page; MCP-aware crawlers get a local llms.txt index.
 
 export const LANDING_REDIRECT = "https://foura.ai/mcp";
 
