@@ -1,7 +1,8 @@
 import { request } from "undici";
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
+import { dialectNeutral } from "../schema.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
 import { storePayload, THRESHOLD_BYTES } from "../resources.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
@@ -192,8 +193,8 @@ export function registerBrowserTool(server: McpServer): void {
         "in the HTML. One FourA API key authenticates every call, the result reports the credits it spent, " +
         "and a refusal by your own plan arrives as a plan_limit_ code, including plan_limit_browser_daily " +
         "when the daily browser allowance is spent.",
-      inputSchema: browserInputShape,
-      outputSchema: browserOutputShape,
+      inputSchema: dialectNeutral(z.object(browserInputShape)),
+      outputSchema: dialectNeutral(z.object(browserOutputShape)),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,

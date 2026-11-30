@@ -29,7 +29,7 @@ Start with `foura_auto`: one URL in, typed content out. It chooses the appropria
 
 The included workflows cover product extraction, article cleanup, price monitoring, endpoint checks, and bulk URL fetching.
 
-Use it from Claude Desktop, Claude Code, Cursor, Windsurf, VS Code, or any MCP client. Run the npm package locally or connect to the hosted Streamable HTTP endpoint with the same FourA API key.
+Use it from Claude Desktop, Claude Code, Cursor, Windsurf, VS Code, or any MCP client. Run the npm package locally or connect to the hosted Streamable HTTP endpoint with the same FourA API key. Both speak MCP protocol revision 2026-07-28 and the earlier revisions back to 2024-10-07, so newer and older clients connect the same way.
 
 **[Get an API key](https://foura.ai/dashboard/#api-keys) | [Read the MCP docs](https://foura.ai/docs/mcp/server) | [See the package on npm](https://www.npmjs.com/package/@fouradata/mcp)**
 

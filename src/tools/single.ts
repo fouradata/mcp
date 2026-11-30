@@ -1,7 +1,8 @@
 import { request } from "undici";
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
+import { dialectNeutral } from "../schema.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
 import { storePayload, THRESHOLD_BYTES } from "../resources.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
@@ -249,8 +250,8 @@ export function registerSingleTool(server: McpServer): void {
         "the page needs JavaScript. One FourA API key authenticates every call, the result reports the " +
         "credits it spent, and a refusal by your own plan arrives as a plan_limit_ code with retryAfter " +
         "rather than as a block by the target.",
-      inputSchema: singleInputShape,
-      outputSchema: singleOutputShape,
+      inputSchema: dialectNeutral(z.object(singleInputShape)),
+      outputSchema: dialectNeutral(z.object(singleOutputShape)),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,

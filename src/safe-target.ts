@@ -2,8 +2,6 @@ import { lookup } from "node:dns/promises";
 import type { LookupAddress } from "node:dns";
 import { isIPv4, isIPv6 } from "node:net";
 
-/** Refuse target URLs that resolve to private or reserved addresses. */
-
 interface V4Block {
   readonly base: number;
   readonly prefix: number;
@@ -21,24 +19,23 @@ function ipv4ToInt(addr: string): number {
   return n >>> 0;
 }
 
-// RFC 5735 + RFC 6598 (CGNAT) reserved IPv4 blocks.
 const V4_RESERVED: ReadonlyArray<V4Block> = [
-  { base: ipv4ToInt("0.0.0.0"),         prefix: 8  },   // "this network"
-  { base: ipv4ToInt("10.0.0.0"),        prefix: 8  },   // RFC1918 private
-  { base: ipv4ToInt("100.64.0.0"),      prefix: 10 },   // CGNAT (RFC 6598)
-  { base: ipv4ToInt("127.0.0.0"),       prefix: 8  },   // loopback
-  { base: ipv4ToInt("169.254.0.0"),     prefix: 16 },   // link-local
-  { base: ipv4ToInt("172.16.0.0"),      prefix: 12 },   // RFC1918 private
-  { base: ipv4ToInt("192.0.0.0"),       prefix: 24 },   // IETF protocol
-  { base: ipv4ToInt("192.0.2.0"),       prefix: 24 },   // TEST-NET-1
-  { base: ipv4ToInt("192.88.99.0"),     prefix: 24 },   // 6to4 anycast (deprecated)
-  { base: ipv4ToInt("192.168.0.0"),     prefix: 16 },   // RFC1918 private
-  { base: ipv4ToInt("198.18.0.0"),      prefix: 15 },   // benchmarking
-  { base: ipv4ToInt("198.51.100.0"),    prefix: 24 },   // TEST-NET-2
-  { base: ipv4ToInt("203.0.113.0"),     prefix: 24 },   // TEST-NET-3
-  { base: ipv4ToInt("224.0.0.0"),       prefix: 4  },   // multicast
-  { base: ipv4ToInt("240.0.0.0"),       prefix: 4  },   // reserved
-  { base: ipv4ToInt("255.255.255.255"), prefix: 32 },   // broadcast
+  { base: ipv4ToInt("0.0.0.0"),         prefix: 8  },
+  { base: ipv4ToInt("10.0.0.0"),        prefix: 8  },
+  { base: ipv4ToInt("100.64.0.0"),      prefix: 10 },
+  { base: ipv4ToInt("127.0.0.0"),       prefix: 8  },
+  { base: ipv4ToInt("169.254.0.0"),     prefix: 16 },
+  { base: ipv4ToInt("172.16.0.0"),      prefix: 12 },
+  { base: ipv4ToInt("192.0.0.0"),       prefix: 24 },
+  { base: ipv4ToInt("192.0.2.0"),       prefix: 24 },
+  { base: ipv4ToInt("192.88.99.0"),     prefix: 24 },
+  { base: ipv4ToInt("192.168.0.0"),     prefix: 16 },
+  { base: ipv4ToInt("198.18.0.0"),      prefix: 15 },
+  { base: ipv4ToInt("198.51.100.0"),    prefix: 24 },
+  { base: ipv4ToInt("203.0.113.0"),     prefix: 24 },
+  { base: ipv4ToInt("224.0.0.0"),       prefix: 4  },
+  { base: ipv4ToInt("240.0.0.0"),       prefix: 4  },
+  { base: ipv4ToInt("255.255.255.255"), prefix: 32 },
 ];
 
 function isReservedV4(addr: string): boolean {
@@ -59,16 +56,11 @@ function isReservedV6(addr: string): boolean {
   const a = addr.toLowerCase();
   if (a === "::" || a === "::1") return true;
   const firstGroup = a.split(":")[0] ?? "";
-  // ULA fc00::/7
   if (/^f[cd][0-9a-f]{0,2}$/.test(firstGroup)) return true;
-  // Link-local fe80::/10
   if (/^fe[89ab][0-9a-f]{0,1}$/.test(firstGroup)) return true;
-  // documentation 2001:db8::/32
   if (/^2001:0?db8(:|$)/.test(a)) return true;
-  // IPv4-mapped: ::ffff:x.x.x.x (dotted-quad form) - check embedded v4
   const v4mappedDotted = /^::ffff:([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)$/.exec(a);
   if (v4mappedDotted?.[1]) return isReservedV4(v4mappedDotted[1]);
-  // Node normalizes dotted IPv4-mapped addresses into two hexadecimal groups.
   const v4mappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(a);
   if (v4mappedHex) {
     const high = parseInt(v4mappedHex[1] ?? "0", 16);
@@ -104,7 +96,6 @@ export async function assertPublicTarget(rawUrl: string): Promise<void> {
     throw new SsrfBlockedError(`unsupported scheme ${url.protocol}`);
   }
 
-  // Strip the [...] brackets from a bare IPv6 hostname
   const host = url.hostname.replace(/^\[|\]$/g, "");
 
   if (isIPv4(host)) {

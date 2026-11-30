@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 
 export function registerPrompts(server: McpServer): void {
   server.registerPrompt(
@@ -8,9 +8,9 @@ export function registerPrompts(server: McpServer): void {
       title: "Scrape a product page",
       description:
         "Fetch an e-commerce product URL and extract structured product info as JSON (title, price, image, availability).",
-      argsSchema: {
-        url: z.string().describe("Product page URL (any e-commerce site)"),
-      },
+      argsSchema: z.object({
+              url: z.string().describe("Product page URL (any e-commerce site)"),
+            }),
     },
     ({ url }) => ({
       messages: [
@@ -41,9 +41,9 @@ export function registerPrompts(server: McpServer): void {
       title: "Extract an article",
       description:
         "Fetch a news/blog article URL and extract the main content (headline, author, body, date) stripped of nav/ads/footer.",
-      argsSchema: {
-        url: z.string().describe("Article URL"),
-      },
+      argsSchema: z.object({
+              url: z.string().describe("Article URL"),
+            }),
     },
     ({ url }) => ({
       messages: [
@@ -74,13 +74,13 @@ export function registerPrompts(server: McpServer): void {
       title: "Monitor a price",
       description:
         "Fetch a pricing page and extract the current price; compare to a target if provided.",
-      argsSchema: {
-        url: z.string().describe("Pricing or product page URL"),
-        target_price: z
-          .string()
-          .optional()
-          .describe("Optional target price to compare against (e.g. \"19.99\")"),
-      },
+      argsSchema: z.object({
+              url: z.string().describe("Pricing or product page URL"),
+              target_price: z
+                .string()
+                .optional()
+                .describe("Optional target price to compare against (e.g. \"19.99\")"),
+            }),
     },
     ({ url, target_price }) => ({
       messages: [
@@ -112,13 +112,13 @@ export function registerPrompts(server: McpServer): void {
       title: "Check API endpoint health",
       description:
         "GET a URL through foura_single with strict validation and report whether it's reachable and responding correctly.",
-      argsSchema: {
-        url: z.string().describe("HTTP endpoint URL to probe"),
-        expected_text: z
-          .string()
-          .optional()
-          .describe("Optional substring that must appear in the response body for the endpoint to count as healthy"),
-      },
+      argsSchema: z.object({
+              url: z.string().describe("HTTP endpoint URL to probe"),
+              expected_text: z
+                .string()
+                .optional()
+                .describe("Optional substring that must appear in the response body for the endpoint to count as healthy"),
+            }),
     },
     ({ url, expected_text }) => ({
       messages: [
@@ -150,9 +150,9 @@ export function registerPrompts(server: McpServer): void {
       title: "Fetch a list of URLs in parallel",
       description:
         "Fetch multiple URLs concurrently and return each outcome. Retry blocked URLs through foura_proxy.",
-      argsSchema: {
-        urls: z.string().describe("Comma-separated list of URLs to fetch"),
-      },
+      argsSchema: z.object({
+              urls: z.string().describe("Comma-separated list of URLs to fetch"),
+            }),
     },
     ({ urls }) => ({
       messages: [
@@ -179,17 +179,17 @@ export function registerPrompts(server: McpServer): void {
       title: "Fetch a URL the smart way (auto)",
       description:
         "Fetch any URL with foura_auto - one call that picks the method (direct / proxy / browser), gets past common bot protection, and returns the content. Use when you just want the page and don't want to choose a tool.",
-      argsSchema: {
-        url: z.string().describe("URL to fetch"),
-        must_contain: z
-          .string()
-          .optional()
-          .describe("Optional substring the real page must contain - lets auto tell a real page from a challenge page on protected targets."),
-        extract: z
-          .string()
-          .optional()
-          .describe("Optional plain-English description of what to pull out of the page (e.g. \"title, price, image\")."),
-      },
+      argsSchema: z.object({
+              url: z.string().describe("URL to fetch"),
+              must_contain: z
+                .string()
+                .optional()
+                .describe("Optional substring the real page must contain - lets auto tell a real page from a challenge page on protected targets."),
+              extract: z
+                .string()
+                .optional()
+                .describe("Optional plain-English description of what to pull out of the page (e.g. \"title, price, image\")."),
+            }),
     },
     ({ url, must_contain, extract }) => ({
       messages: [
