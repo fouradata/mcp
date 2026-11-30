@@ -10,7 +10,6 @@ import { registerPrompts } from "./prompts.js";
 
 type RawRequestHandler = (request: unknown, extra: unknown) => Promise<unknown>;
 
-/** Remove the `$schema` keyword from a published JSON Schema, at every depth. */
 function withoutDialectMarker<T>(schema: T): T {
   if (Array.isArray(schema)) {
     return schema.map((entry) => withoutDialectMarker(entry)) as unknown as T;
@@ -26,16 +25,6 @@ function withoutDialectMarker<T>(schema: T): T {
   return schema;
 }
 
-/**
- * Publish tool schemas without a dialect marker.
- *
- * The SDK converts the tool shapes with a draft-07 target and stamps
- * `"$schema": "http://json-schema.org/draft-07/schema#"` on every published input and output
- * schema. A client whose JSON Schema validator knows only 2020-12 cannot resolve that
- * meta-schema, so it rejects the tool: at load time, or at the first call. These schemas use
- * no dialect-specific keywords, so publish them unmarked and let each client validate them in
- * the dialect it implements.
- */
 function publishDialectNeutralToolSchemas(server: McpServer): void {
   const handlers = (server.server as unknown as {
     _requestHandlers: Map<string, RawRequestHandler>;
@@ -62,7 +51,7 @@ export function createServer(): McpServer {
   const server = new McpServer({
     name: "foura-mcp",
     title: "FourA",
-    version: "0.8.4",
+    version: "0.8.5",
     description:
       "Reliable web access for AI agents: smart HTTP, rotating proxies, and full-browser rendering.",
     websiteUrl: "https://foura.ai/mcp",
@@ -78,7 +67,6 @@ export function createServer(): McpServer {
   registerSingleTool(server);
   registerProxyTool(server);
   registerBrowserTool(server);
-  // Keep the lower-level tools first in tools/list and register the default tool after them.
   registerAutoTool(server);
   registerResourceHandler(server);
   registerPrompts(server);

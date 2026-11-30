@@ -2,6 +2,14 @@
 
 All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keepachangelog.com); [SemVer](https://semver.org).
 
+## [0.8.5] - 2026-11-30
+### Changed
+- A failed call's text now ends with the credits it spent, the attempts it made and its request id, when the API reported them, for example `12cr · 3 attempts · request <id>`. The same values were already in the structured result; a client that shows only the text now sees them too.
+- The `foura_auto` `session` description and the `smart_fetch` prompt now say to send the page URL as a `Referer` header when a follow-up call reads an API the page itself calls.
+- Refreshed the locked dependencies: @modelcontextprotocol/sdk 1.32.2 and undici 8.14.0. `npm audit` reports no known vulnerabilities.
+### Fixed
+- `foura_single` and `foura_proxy` accepted an empty `accept` or `fail` list in `validate.status` and `validate.data`, which the API refuses. They now refuse it themselves, before any request is sent. `foura_auto` still accepts an empty list, as its API does.
+
 ## [0.8.4] - 2026-11-18
 ### Fixed
 - `offload_large` stopped working for an API key once the folder holding its payloads was removed while the server kept running (for example by a cleanup of the system temp folder); the call answered with an internal error instead of a `resource_link`. The folder is now created again before every write.

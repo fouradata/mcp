@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { getApiKey } from "../auth.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
 import { storePayload, THRESHOLD_BYTES } from "../resources.js";
-import { readUpstreamMeta, planLimitCode, planRetryAfter } from "../upstream.js";
+import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
 
 function extractContentType(headers: unknown): string | null {
   if (!Array.isArray(headers)) return null;
@@ -22,9 +22,6 @@ function extractContentType(headers: unknown): string | null {
   return null;
 }
 
-// Derive a stable error code from upstream HTTP status + envelope.
-// LLM agents read `code` for retry / classify logic without parsing prose.
-// Same code set as the other three tools - auto reuses them verbatim.
 function deriveCode(status: number, envelope: Record<string, unknown>): string {
   if (status === 400) return "bad_request";
   if (status === 401) return "auth_failed";
@@ -42,11 +39,9 @@ function deriveCode(status: number, envelope: Record<string, unknown>): string {
   return "upstream_unknown";
 }
 
-// This API route is exact and must not have a trailing slash.
 const AUTO_API_URL =
   (process.env.FOURA_API_BASE ?? "https://api.foura.ai/api") + "/auto";
 
-// Apply the client's success criteria to every fetch attempt.
 const AutoValidateSchema = z
   .object({
     status: z
@@ -80,10 +75,6 @@ const AutoValidateSchema = z
   .optional()
   .describe("Post-fetch response validation. When the response fails these checks foura_auto returns an error envelope.");
 
-// Response headers come back as an array of per-hop objects (same shape the
-// other tools surface). `result` carries the status line; every other key is a
-// response header name -> value (string, or array of strings for multi-value
-// headers like Set-Cookie / Link).
 const ResponseHeadersSchema = z
   .object({
     result: z
@@ -96,7 +87,6 @@ const ResponseHeadersSchema = z
   })
   .catchall(z.union([z.string(), z.array(z.string())]));
 
-// Completion details returned with every auto response.
 const AutoMetaSchema = z
   .object({
     rung: z.string().optional().describe("Which method delivered the content (e.g. probe / proxy / browser / cache). `cache` means a reusable session was used."),
@@ -106,7 +96,6 @@ const AutoMetaSchema = z
   })
   .catchall(z.unknown());
 
-// Reusable session values for clients that need a follow-up request.
 const AutoSessionSchema = z
   .object({
     proxy: z.string().optional().describe("Opaque base36 exit id of the session (e.g. `4DZ3VE`) - pass it to foura_single.proxy or foura_browser.proxy to replay through the same exit. Never a raw IP."),
@@ -116,8 +105,6 @@ const AutoSessionSchema = z
   .catchall(z.unknown());
 
 const autoOutputShape = {
-  // Success path - single-shaped body so any client that renders foura_single
-  // also renders auto. Note: NO `total_time` (auto does not surface it).
   status: z
     .number()
     .int()
@@ -133,11 +120,9 @@ const autoOutputShape = {
     .describe("Decoded response body of the delivered page. String by default; object when the body parsed as JSON. Omitted when offloaded."),
   meta: AutoMetaSchema.optional().describe("Completion details: rung, solved, attempts, and credits. Always present."),
   exitClass: z.enum(["standard", "premium"]).optional().describe("Which class of exit delivered, when the request named exitClass: premium or standard. `standard` means the standard pool delivered, which is also the answer once the premium allowance is spent. Neither is an error."),
-  session: AutoSessionSchema.optional().describe("Reusable {proxy, cookies, userAgent} values for follow-up calls. For plain HTTP, call foura_single with session.proxy as proxy, session.userAgent as a User-Agent header, and session.cookies serialized as a Cookie header. For JavaScript, pass the three values to foura_browser fields. Present by default; send returnSession:false to omit."),
-  // Resource-link fields used when the response body is offloaded.
+  session: AutoSessionSchema.optional().describe("Reusable {proxy, cookies, userAgent} values for follow-up calls. For plain HTTP, call foura_single with session.proxy as proxy, session.userAgent as a User-Agent header, and session.cookies serialized as a Cookie header. To read an API the page itself calls, also send the page URL as a Referer header. For JavaScript, pass the three values to foura_browser fields. Present by default; send returnSession:false to omit."),
   offloaded_resource_uri: z.string().optional().describe("foura-mcp://payload/<uuid>. Pass this URI to resources/read to retrieve the offloaded body."),
   size_bytes: z.number().int().optional().describe("Total offloaded body size in bytes"),
-  // Error path - auto failure surfaces the failure status + message + attempts.
   error: z.string().optional().describe("Human-readable error message when the request could not deliver content within the budget."),
   attempts: z.number().optional().describe("Total attempts when the request failed (also present inside `meta`)."),
   service: z.enum(["single", "proxy", "browser", "api", "auto"]).optional(),
@@ -213,7 +198,6 @@ const autoInputShape = {
     .describe("If true, response bodies of 50 KB or more are returned as a resource_link instead of inlined. Default false. Read the returned offloaded_resource_uri with resources/read."),
 };
 
-// Convert handler and output-validation failures into the documented error envelope.
 async function guardHandler(
   service: "auto",
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -298,17 +282,14 @@ export function registerAutoTool(server: McpServer): void {
         throw e;
       }
 
-      // Strip MCP-layer-only fields before forwarding upstream.
       const { offload_large, ...upstreamBody } = input;
 
-      // auto can run up to its 180s budget; give undici a generous ceiling so it
-      // never cuts the orchestrator short (the server-side budget is the real cap).
       const res = await request(AUTO_API_URL, {
         method: "POST",
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.8.4 (auto)",
+          "User-Agent": "foura-mcp/0.8.5 (auto)",
         },
         body: JSON.stringify(upstreamBody),
         headersTimeout: 200_000,
@@ -327,7 +308,7 @@ export function registerAutoTool(server: McpServer): void {
           content: [
             {
               type: "text",
-              text: `FourA auto - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}`,
+              text: `FourA auto - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}${spendLabel(upstreamMeta)}`,
             },
           ],
           structuredContent: {
@@ -340,18 +321,15 @@ export function registerAutoTool(server: McpServer): void {
         };
       }
 
-      // Handle transport-level rate-limit, authentication, and capacity errors.
       if (res.statusCode < 200 || res.statusCode >= 300) {
         const e = parsed as Record<string, unknown>;
         const errMsg = typeof e.error === "string" ? e.error : "Unknown";
-        // A refusal raised by the caller's own plan names the limit; keeping that name is the
-        // difference between "wait, or change the plan" and "the site blocked us, try again".
         const planCode = planLimitCode(e, res.headers);
         const retryAfter = typeof e.retryAfter === "number" ? e.retryAfter : planRetryAfter(e);
         const retryStr = typeof retryAfter === "number" ? ` · retry ${retryAfter}s` : "";
         return {
           isError: true,
-          content: [{ type: "text", text: `FourA auto error ${res.statusCode}: ${errMsg}${retryStr}` }],
+          content: [{ type: "text", text: `FourA auto error ${res.statusCode}: ${errMsg}${retryStr}${spendLabel(upstreamMeta)}` }],
           structuredContent: {
             ...upstreamMeta,
             ...e,
@@ -373,7 +351,6 @@ export function registerAutoTool(server: McpServer): void {
         attempts?: number;
       };
 
-      // A non-empty error marks failure. A validated non-2xx status can still be successful.
       if (typeof parsedObj.error === "string" && parsedObj.error.length > 0) {
         const innerStatus = typeof parsedObj.status === "number" ? parsedObj.status : 0;
         return {
@@ -381,7 +358,7 @@ export function registerAutoTool(server: McpServer): void {
           content: [
             {
               type: "text",
-              text: `FourA auto - could not deliver content (status ${innerStatus}): ${parsedObj.error}`,
+              text: `FourA auto - could not deliver content (status ${innerStatus}): ${parsedObj.error}${spendLabel(upstreamMeta, parsedObj.attempts ?? (parsedObj.meta as { attempts?: unknown } | undefined)?.attempts, (parsedObj.meta as { credits?: unknown } | undefined)?.credits)}`,
             },
           ],
           structuredContent: {
@@ -438,5 +415,4 @@ export function registerAutoTool(server: McpServer): void {
   );
 }
 
-// Export helpers for unit and schema checks.
 export const __test = { deriveCode, ResponseHeadersSchema, AutoValidateSchema, autoInputShape, autoOutputShape, guardHandler, AUTO_API_URL };
