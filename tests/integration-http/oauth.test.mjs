@@ -52,6 +52,7 @@ const upstream = await listen(createServer((req, res) => {
 
 let mcp;
 let plain;
+let standby;
 before(async () => {
   mcp = await startLocalServer({ env: {
     FOURA_API_BASE: `http://127.0.0.1:${portOf(upstream)}`,
@@ -61,10 +62,18 @@ before(async () => {
     FOURA_MCP_KEY_DOOR_URL: `http://127.0.0.1:${portOf(door)}/internal/oauth/key`,
   } });
   plain = await startLocalServer({ env: { FOURA_API_BASE: `http://127.0.0.1:${portOf(upstream)}` } });
+  standby = await startLocalServer({ env: {
+    FOURA_API_BASE: `http://127.0.0.1:${portOf(upstream)}`,
+    FOURA_MCP_OAUTH_ISSUER: ISSUER,
+    FOURA_MCP_RESOURCE: RESOURCE,
+    FOURA_MCP_OAUTH_JWKS_URL: "http://127.0.0.1:9/jwks",
+    FOURA_MCP_KEY_DOOR_URL: "http://127.0.0.1:9/internal/oauth/key",
+  } });
 });
 after(async () => {
   await mcp?.close();
   await plain?.close();
+  await standby?.close();
   for (const s of [jwksServer, door, upstream]) await new Promise((r) => s.close(r));
 });
 
@@ -192,5 +201,22 @@ describe("without OAuth configured", () => {
     const t = await token("g-write");
     (await call(plain.url, "tools/call", fetchPage, t, "foura_single")).body.dump();
     assert.deepEqual(upstreamKeys, [t]);
+  });
+});
+
+describe("a node that cannot reach the key door (the standby during a failover)", () => {
+  test("an OAuth call gets 503 try again, never 401, so the client does not ask the user to connect again", async () => {
+    const res = await call(standby.url, "tools/call", fetchPage, await token("g-write"), "foura_single");
+    const body = await rpc(res);
+    assert.equal(res.statusCode, 503);
+    assert.equal(res.headers["retry-after"], "5");
+    assert.match(body.error.message, /Try again/);
+  });
+
+  test("API keys keep working there", async () => {
+    upstreamKeys.length = 0;
+    const res = await rpc(await call(standby.url, "tools/call", fetchPage, "pk_test_standby", "foura_single"));
+    assert.notEqual(res.result.isError, true);
+    assert.deepEqual(upstreamKeys, ["pk_test_standby"]);
   });
 });

@@ -78,8 +78,8 @@ export function oauthResolver(cfg: OAuthConfig, fetchImpl: typeof fetch = fetch)
       exp = (payload.exp ?? 0) * 1000;
     } catch (err) {
       const code = String((err as { code?: string }).code ?? "");
-      if (code === "ERR_JWKS_TIMEOUT" || code === "ERR_JOSE_GENERIC") return { ok: false, reason: "unavailable" };
-      return { ok: false, reason: "invalid_token" };
+      const verdictOnToken = /^ERR_(JWT|JWS|JWK|JOSE_ALG|JOSE_NOT_SUPPORTED)/.test(code) && code !== "ERR_JWKS_TIMEOUT" && code !== "ERR_JWKS_INVALID";
+      return { ok: false, reason: verdictOnToken ? "invalid_token" : "unavailable" };
     }
 
     let res: Response;
