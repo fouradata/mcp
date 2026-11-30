@@ -5,7 +5,7 @@ All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keep
 ## [0.11.0] - 2026-11-30
 ### Added
 - `foura_send`: the one tool that sends data to a site, with `POST`, `PUT`, `PATCH` or `DELETE` and a body. It goes out once from one exit through `/single`, with no proxy rotation and no fallback ladder, and is repeated once only when the site refuses it with 401, 403 or 429 and sets cookies. It is marked `readOnlyHint: false` and `destructiveHint: true`, so a client can ask before it runs.
-- The hosted server can accept OAuth access tokens next to API keys (protected-resource metadata, `WWW-Authenticate` with `resource_metadata`, tokens checked against the authorization server's keys). It stays off until the hosted deployment turns it on; API keys, stdio and npx are unchanged.
+- The HTTP transport can accept OAuth access tokens issued for it, next to API keys (protected-resource metadata, `WWW-Authenticate` with `resource_metadata`, tokens checked against the authorization server's keys), when its OAuth settings are given. Without them nothing changes: API keys, stdio and npx work as before.
 ### Changed
 - `foura_single`, `foura_proxy` and `foura_auto` take only `GET`, `HEAD` or `OPTIONS` (`GET` when omitted) and no request body; send data with `foura_send`. They stay read-only.
 - The `ssrf_blocked` code now says what it asks of the caller: tell the user only public URLs work, and do not fetch the address another way.
