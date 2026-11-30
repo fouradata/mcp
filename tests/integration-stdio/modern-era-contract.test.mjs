@@ -50,9 +50,9 @@ describe("stdio serves protocol 2026-07-28 without an initialize handshake", () 
     assert.ok(res.result.supportedVersions.includes(MODERN));
   });
 
-  test("tools/list lists the four tools with no dialect marker", async () => {
+  test("tools/list lists the five tools with no dialect marker", async () => {
     const res = await client.send("tools/list", { _meta: META });
-    assert.deepEqual(res.result.tools.map((t) => t.name), ["foura_single", "foura_proxy", "foura_browser", "foura_auto"]);
+    assert.deepEqual(res.result.tools.map((t) => t.name), ["foura_single", "foura_proxy", "foura_browser", "foura_auto", "foura_serp"]);
     assert.equal(JSON.stringify(res.result.tools).includes('"$schema"'), false);
     assert.ok(res.result.ttlMs > 0);
   });

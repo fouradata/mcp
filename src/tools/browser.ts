@@ -188,8 +188,8 @@ export function registerBrowserTool(server: McpServer): void {
         "as content. For a protected page, call foura_proxy first and pass its returned proxy ID here to " +
         "reuse that same exit, instead of starting a new selection here; with no proxy the session " +
         "leaves from one fixed address. Set unblocker:false " +
-        "when you want the page exactly as it loads, challenge included. It is the most expensive of the " +
-        "four tools and the slowest, so prefer foura_single or foura_proxy whenever the content is already " +
+        "when you want the page exactly as it loads, challenge included. It is the most expensive and " +
+        "slowest way to fetch a page, so prefer foura_single or foura_proxy whenever the content is already " +
         "in the HTML. One FourA API key authenticates every call, the result reports the credits it spent, " +
         "and a refusal by your own plan arrives as a plan_limit_ code, including plan_limit_browser_daily " +
         "when the daily browser allowance is spent.",
@@ -222,7 +222,7 @@ export function registerBrowserTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.9.0 (browser)",
+          "User-Agent": "foura-mcp/0.10.0 (browser)",
         },
         body: JSON.stringify(upstreamBody),
       });

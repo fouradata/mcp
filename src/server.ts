@@ -3,6 +3,7 @@ import { registerSingleTool } from "./tools/single.js";
 import { registerProxyTool } from "./tools/proxy.js";
 import { registerBrowserTool } from "./tools/browser.js";
 import { registerAutoTool } from "./tools/auto.js";
+import { registerSerpTool } from "./tools/serp.js";
 import { registerResourceHandler } from "./resources.js";
 import { registerPrompts } from "./prompts.js";
 
@@ -12,7 +13,7 @@ export function createServer(): McpServer {
   const server = new McpServer({
     name: "foura-mcp",
     title: "FourA",
-    version: "0.9.0",
+    version: "0.10.0",
     description:
       "Reliable web access for AI agents: smart HTTP, rotating proxies, and full-browser rendering.",
     websiteUrl: "https://foura.ai/mcp",
@@ -36,6 +37,7 @@ export function createServer(): McpServer {
   registerProxyTool(server);
   registerBrowserTool(server);
   registerAutoTool(server);
+  registerSerpTool(server);
   registerResourceHandler(server);
   registerPrompts(server);
 

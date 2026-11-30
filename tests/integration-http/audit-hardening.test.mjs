@@ -284,11 +284,11 @@ describe("protocol 2026-07-28 and the 2025 era on one endpoint", () => {
     assert.ok(body.result.ttlMs > 0);
   });
 
-  test("2. tools/list on 2026-07-28 lists the four tools, cacheable, with no dialect marker", async () => {
+  test("2. tools/list on 2026-07-28 lists the five tools, cacheable, with no dialect marker", async () => {
     const res = await modernCall("tools/list", {});
     const body = await readRpc(res);
     assert.equal(res.statusCode, 200);
-    assert.deepEqual(body.result.tools.map((t) => t.name), ["foura_single", "foura_proxy", "foura_browser", "foura_auto"]);
+    assert.deepEqual(body.result.tools.map((t) => t.name), ["foura_single", "foura_proxy", "foura_browser", "foura_auto", "foura_serp"]);
     assert.equal(body.result.cacheScope, "public");
     assert.ok(body.result.ttlMs > 0);
     assert.equal(JSON.stringify(body.result.tools).includes('"$schema"'), false);

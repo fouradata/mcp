@@ -290,7 +290,7 @@ export function registerAutoTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.9.0 (auto)",
+          "User-Agent": "foura-mcp/0.10.0 (auto)",
         },
         body: JSON.stringify(upstreamBody),
         headersTimeout: 200_000,
