@@ -141,7 +141,7 @@ const autoOutputShape = {
   code: z
     .string()
     .optional()
-    .describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked, upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
+    .describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work and do not fetch it any other way), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
 };
 
 const autoInputShape = {
@@ -150,18 +150,13 @@ const autoInputShape = {
     .url()
     .describe("Public target URL. Private or reserved targets return `ssrf_blocked`. Use {ts} in the URL to insert the current Unix timestamp. Example: https://example.com/page."),
   method: z
-    .string()
-    .min(1)
+    .enum(["GET", "HEAD", "OPTIONS"])
     .optional()
-    .describe("HTTP method for the target request (default GET)."),
+    .describe("GET (default), HEAD or OPTIONS. To send data with POST, PUT, PATCH or DELETE use foura_send."),
   headers: z
     .array(z.array(z.string()).length(2))
     .optional()
     .describe("Custom HTTP headers as [name, value] tuples. Example: [[\"Accept\", \"application/json\"], [\"Authorization\", \"Bearer ...\"]]"),
-  data: z
-    .union([z.string(), z.record(z.string(), z.unknown())])
-    .optional()
-    .describe("Request body for non-GET methods. Strings sent as-is; objects auto-serialized to JSON."),
   validate: AutoValidateSchema,
   returnSession: z
     .boolean()
@@ -283,14 +278,15 @@ export function registerAutoTool(server: McpServer): void {
         throw e;
       }
 
-      const { offload_large, ...upstreamBody } = input;
+      const { offload_large, ...rest } = input;
+      const upstreamBody = { ...rest, method: rest.method ?? "GET" };
 
       const res = await request(AUTO_API_URL, {
         method: "POST",
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.10.1 (auto)",
+          "User-Agent": "foura-mcp/0.11.0 (auto)",
         },
         body: JSON.stringify(upstreamBody),
         headersTimeout: 200_000,

@@ -96,7 +96,7 @@ const DefenseSchema = z
   .optional()
   .describe("Present when the target ran a bot check. When solved is false the body may be a challenge page: retry with a different browser, os, or version, or move to foura_proxy or foura_browser.");
 
-const singleOutputShape = {
+export const singleOutputShape = {
   status: z.number().int().optional().describe("HTTP status code from the target. `0` indicates the request failed before any HTTP response (DNS failure, connection refused, timeout) - check the `error` field for the underlying reason."),
   headers: z
     .union([z.array(ResponseHeadersSchema), z.string(), z.record(z.string(), z.unknown())])
@@ -127,14 +127,10 @@ const singleOutputShape = {
   exitClass: z.enum(["standard", "premium"]).optional().describe("`premium` when a premium exit served this call, which happens when `proxy` replays one from foura_proxy or foura_auto."),
   credits: z.number().optional().describe("Credits this call spent. Reported on failures too: the work was done either way."),
   request_id: z.string().optional().describe("FourA's id for this call, for a support request."),
-  code: z.string().optional().describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked, upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
+  code: z.string().optional().describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work and do not fetch it any other way), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
 };
 
-const singleInputShape = {
-  method: z
-    .string()
-    .min(1)
-    .describe("HTTP method (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, or any WebDAV verb like PROPFIND/MKCOL)"),
+export const singleRequestShape = {
   url: z.string().url().describe("Public target URL. Private or reserved targets return `ssrf_blocked`. Use {ts} in the URL to insert the current Unix timestamp. Example: https://api.example.com/v1/users."),
   headers: z
     .array(z.array(z.string()).length(2))
@@ -160,10 +156,6 @@ const singleInputShape = {
     .string()
     .optional()
     .describe("Browser version to present, as listed in the catalogue. The newest match wins when several fit. An impossible combination returns an error listing what is available; no other browser is substituted."),
-  data: z
-    .union([z.string(), z.record(z.string(), z.unknown())])
-    .optional()
-    .describe("Request body. Strings sent as-is; objects auto-serialized to JSON. Example: {\"query\": \"hello\"} for POST APIs."),
   proxy: z
     .string()
     .optional()
@@ -192,12 +184,21 @@ const singleInputShape = {
     .describe("If true, response bodies of 50 KB or more are returned as a resource_link instead of inlined. Default false. Read the returned offloaded_resource_uri with resources/read."),
 };
 
-async function guardHandler(
+const singleInputShape = {
+  method: z
+    .enum(["GET", "HEAD", "OPTIONS"])
+    .optional()
+    .describe("GET (default), HEAD or OPTIONS. To send data with POST, PUT, PATCH or DELETE use foura_send."),
+  ...singleRequestShape,
+};
+
+export async function guardHandler(
   service: "single" | "proxy" | "browser",
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   outputSchema: z.ZodObject<any>,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   fn: () => Promise<any>,
+  label: string = service,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any> {
   try {
@@ -210,7 +211,7 @@ async function guardHandler(
         ).join("; ");
         return {
           isError: true,
-          content: [{ type: "text", text: `FourA ${service} - upstream response failed schema: ${issues}` }],
+          content: [{ type: "text", text: `FourA ${label} - upstream response failed schema: ${issues}` }],
           structuredContent: {
             service,
             code: "output_validation_failed",
@@ -224,7 +225,7 @@ async function guardHandler(
     const msg = e instanceof Error ? e.message : String(e);
     return {
       isError: true,
-      content: [{ type: "text", text: `FourA ${service} - internal error: ${msg}` }],
+      content: [{ type: "text", text: `FourA ${label} - internal error: ${msg}` }],
       structuredContent: {
         service,
         code: "output_validation_failed",
@@ -234,6 +235,144 @@ async function guardHandler(
   }
 }
 
+export async function singleRequest(
+  label: "single" | "send",
+  userAgent: string,
+  input: { url: string; offload_large?: boolean } & Record<string, unknown>,
+) {
+  try {
+    await assertPublicTarget(input.url);
+  } catch (e) {
+    if (e instanceof SsrfBlockedError) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: e.message }],
+        structuredContent: { service: "single" as const, code: "ssrf_blocked", error: e.message },
+      };
+    }
+    throw e;
+  }
+
+  const { offload_large, ...upstreamBody } = input;
+
+  const res = await request(SINGLE_API_URL, {
+    method: "POST",
+    headers: {
+      "X-API-Key": getApiKey(),
+      "Content-Type": "application/json",
+      "User-Agent": userAgent,
+    },
+    body: JSON.stringify(upstreamBody),
+  });
+
+  const upstreamMeta = readUpstreamMeta(res.headers);
+
+  const text = await res.body.text();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return {
+      isError: true,
+      content: [
+        {
+          type: "text",
+          text: `FourA ${label} - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}${spendLabel(upstreamMeta)}`,
+        },
+      ],
+      structuredContent: {
+        ...upstreamMeta,
+        service: "single" as const,
+        code: "upstream_non_json",
+        status: res.statusCode,
+        error: `Upstream returned non-JSON (${res.statusCode}): ${text.slice(0, 200)}`,
+      },
+    };
+  }
+
+  if (res.statusCode < 200 || res.statusCode >= 300) {
+    const e = parsed as Record<string, unknown>;
+    const errMsg = typeof e.error === "string" ? e.error : "Unknown";
+    const planCode = planLimitCode(e, res.headers);
+    const retryAfter = typeof e.retryAfter === "number" ? e.retryAfter : planRetryAfter(e);
+    const retryStr = typeof retryAfter === "number" ? ` · retry ${retryAfter}s` : "";
+    return {
+      isError: true,
+      content: [{ type: "text", text: `FourA ${label} error ${res.statusCode}: ${errMsg}${retryStr}${spendLabel(upstreamMeta)}` }],
+      structuredContent: {
+        ...upstreamMeta,
+        ...e,
+        service: "single" as const,
+        code: planCode ?? deriveCode(res.statusCode, e),
+        status: typeof e.status === "number" ? e.status : res.statusCode,
+        ...(retryAfter !== undefined ? { retryAfter } : {}),
+      },
+    };
+  }
+
+  const parsedObj = parsed as { data?: unknown; headers?: unknown; status?: number; total_time?: unknown; error?: unknown };
+
+  if (typeof parsedObj.error === "string" && parsedObj.error.length > 0) {
+    const innerStatus = typeof parsedObj.status === "number" ? parsedObj.status : 0;
+    return {
+      isError: true,
+      content: [
+        {
+          type: "text",
+          text: `FourA ${label} - upstream failure (status ${innerStatus}): ${parsedObj.error}${spendLabel(upstreamMeta)}`,
+        },
+      ],
+      structuredContent: {
+        ...upstreamMeta,
+        ...(parsedObj as Record<string, unknown>),
+        service: "single" as const,
+        code: deriveCode(innerStatus, parsedObj as Record<string, unknown>),
+        status: innerStatus,
+      },
+    };
+  }
+
+  const data = parsedObj.data;
+  let bodyStr: string | null = null;
+  if (typeof data === "string") bodyStr = data;
+  else if (data && typeof data === "object") bodyStr = JSON.stringify(data);
+
+  const statusLabel = parsedObj.status ?? "?";
+  const timeLabel = parsedObj.total_time !== undefined && parsedObj.total_time !== null
+    ? `${parsedObj.total_time}s`
+    : "-";
+
+  const shouldOffload = offload_large === true
+    && bodyStr
+    && Buffer.byteLength(bodyStr, "utf8") >= THRESHOLD_BYTES;
+
+  if (shouldOffload && bodyStr) {
+    const ct = extractContentType(parsedObj.headers) ?? "text/plain";
+    const stored = await storePayload(bodyStr, ct, "response-body");
+    const sizeKb = (stored.size / 1024).toFixed(1);
+    return {
+      content: [
+        { type: "text", text: `${statusLabel} · offloaded ${sizeKb} KB · ${timeLabel}` },
+        { type: "resource_link", uri: stored.uri, name: stored.name, mimeType: stored.mimeType },
+      ],
+      structuredContent: {
+        ...upstreamMeta,
+        status: parsedObj.status,
+        headers: parsedObj.headers,
+        total_time: parsedObj.total_time as string | number | null | undefined,
+        offloaded_resource_uri: stored.uri,
+        size_bytes: stored.size,
+      },
+    };
+  }
+
+  const sizeKb = bodyStr ? (Buffer.byteLength(bodyStr, "utf8") / 1024).toFixed(1) : "0";
+  return {
+    content: [{ type: "text", text: `${statusLabel} OK · ${sizeKb} KB · ${timeLabel}` }],
+    structuredContent: { ...upstreamMeta, ...(parsedObj as Record<string, unknown>) },
+  };
+}
+
 export function registerSingleTool(server: McpServer): void {
   server.registerTool(
     "foura_single",
@@ -241,7 +380,7 @@ export function registerSingleTool(server: McpServer): void {
       title: "FourA - single HTTP request",
       description:
         "Send one HTTP request and return the response. Use it for static pages, JSON APIs, and " +
-        "server-rendered HTML, with your own headers, body and cookies. Set browser, os, or version " +
+        "server-rendered HTML, with your own headers and cookies. Set browser, os, or version " +
         "when a target refuses the default Chrome. Pass a proxy id returned by foura_proxy to leave " +
         "from that same exit. validate decides what counts as success, so a response it rejects comes " +
         "back as a failure instead of as content; the timeouts nest, with timeout_ms bounding the whole " +
@@ -258,139 +397,9 @@ export function registerSingleTool(server: McpServer): void {
         openWorldHint: true,
       },
     },
-    async (input) => guardHandler("single", z.object(singleOutputShape), async () => {
-      try {
-        await assertPublicTarget(input.url);
-      } catch (e) {
-        if (e instanceof SsrfBlockedError) {
-          return {
-            isError: true,
-            content: [{ type: "text", text: e.message }],
-            structuredContent: { service: "single" as const, code: "ssrf_blocked", error: e.message },
-          };
-        }
-        throw e;
-      }
-
-      const { offload_large, ...upstreamBody } = input;
-
-      const res = await request(SINGLE_API_URL, {
-        method: "POST",
-        headers: {
-          "X-API-Key": getApiKey(),
-          "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.10.1 (single)",
-        },
-        body: JSON.stringify(upstreamBody),
-      });
-
-      const upstreamMeta = readUpstreamMeta(res.headers);
-
-      const text = await res.body.text();
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(text);
-      } catch {
-        return {
-          isError: true,
-          content: [
-            {
-              type: "text",
-              text: `FourA single - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}${spendLabel(upstreamMeta)}`,
-            },
-          ],
-          structuredContent: {
-            ...upstreamMeta,
-            service: "single" as const,
-            code: "upstream_non_json",
-            status: res.statusCode,
-            error: `Upstream returned non-JSON (${res.statusCode}): ${text.slice(0, 200)}`,
-          },
-        };
-      }
-
-      if (res.statusCode < 200 || res.statusCode >= 300) {
-        const e = parsed as Record<string, unknown>;
-        const errMsg = typeof e.error === "string" ? e.error : "Unknown";
-        const planCode = planLimitCode(e, res.headers);
-        const retryAfter = typeof e.retryAfter === "number" ? e.retryAfter : planRetryAfter(e);
-        const retryStr = typeof retryAfter === "number" ? ` · retry ${retryAfter}s` : "";
-        return {
-          isError: true,
-          content: [{ type: "text", text: `FourA single error ${res.statusCode}: ${errMsg}${retryStr}${spendLabel(upstreamMeta)}` }],
-          structuredContent: {
-            ...upstreamMeta,
-            ...e,
-            service: "single" as const,
-            code: planCode ?? deriveCode(res.statusCode, e),
-            status: typeof e.status === "number" ? e.status : res.statusCode,
-            ...(retryAfter !== undefined ? { retryAfter } : {}),
-          },
-        };
-      }
-
-      const parsedObj = parsed as { data?: unknown; headers?: unknown; status?: number; total_time?: unknown; error?: unknown };
-
-      if (typeof parsedObj.error === "string" && parsedObj.error.length > 0) {
-        const innerStatus = typeof parsedObj.status === "number" ? parsedObj.status : 0;
-        return {
-          isError: true,
-          content: [
-            {
-              type: "text",
-              text: `FourA single - upstream failure (status ${innerStatus}): ${parsedObj.error}${spendLabel(upstreamMeta)}`,
-            },
-          ],
-          structuredContent: {
-            ...upstreamMeta,
-            ...(parsedObj as Record<string, unknown>),
-            service: "single" as const,
-            code: deriveCode(innerStatus, parsedObj as Record<string, unknown>),
-            status: innerStatus,
-          },
-        };
-      }
-
-      const data = parsedObj.data;
-      let bodyStr: string | null = null;
-      if (typeof data === "string") bodyStr = data;
-      else if (data && typeof data === "object") bodyStr = JSON.stringify(data);
-
-      const statusLabel = parsedObj.status ?? "?";
-      const timeLabel = parsedObj.total_time !== undefined && parsedObj.total_time !== null
-        ? `${parsedObj.total_time}s`
-        : "-";
-
-      const shouldOffload = offload_large === true
-        && bodyStr
-        && Buffer.byteLength(bodyStr, "utf8") >= THRESHOLD_BYTES;
-
-      if (shouldOffload && bodyStr) {
-        const ct = extractContentType(parsedObj.headers) ?? "text/plain";
-        const stored = await storePayload(bodyStr, ct, "response-body");
-        const sizeKb = (stored.size / 1024).toFixed(1);
-        return {
-          content: [
-            { type: "text", text: `${statusLabel} · offloaded ${sizeKb} KB · ${timeLabel}` },
-            { type: "resource_link", uri: stored.uri, name: stored.name, mimeType: stored.mimeType },
-          ],
-          structuredContent: {
-            ...upstreamMeta,
-            status: parsedObj.status,
-            headers: parsedObj.headers,
-            total_time: parsedObj.total_time as string | number | null | undefined,
-            offloaded_resource_uri: stored.uri,
-            size_bytes: stored.size,
-          },
-        };
-      }
-
-      const sizeKb = bodyStr ? (Buffer.byteLength(bodyStr, "utf8") / 1024).toFixed(1) : "0";
-      return {
-        content: [{ type: "text", text: `${statusLabel} OK · ${sizeKb} KB · ${timeLabel}` }],
-        structuredContent: { ...upstreamMeta, ...(parsedObj as Record<string, unknown>) },
-      };
-    }),
+    async (input) => guardHandler("single", z.object(singleOutputShape), () =>
+      singleRequest("single", "foura-mcp/0.11.0 (single)", { ...input, method: input.method ?? "GET" }),
+    ),
   );
 }
 

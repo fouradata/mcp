@@ -105,9 +105,9 @@ For Claude Desktop, use the stdio config above. You can also bridge the hosted e
 
 ## The Tools
 
-`foura_auto` is the **default** - give it a URL and it returns the content, choosing the fetch method for you. Three more give you direct control over HTTP, proxy rotation, and browser rendering, and `foura_serp` searches Google.
+`foura_auto` is the **default** - give it a URL and it returns the content, choosing the fetch method for you. Three more give you direct control over HTTP, proxy rotation, and browser rendering, `foura_serp` searches Google, and `foura_send` sends data to a site.
 
-All five are marked `readOnlyHint: true` and `openWorldHint: true` per the [MCP specification](https://modelcontextprotocol.io/specification). Clients can use those annotations when deciding how to present or approve tool calls.
+The five that read are marked `readOnlyHint: true` and take only GET, HEAD or OPTIONS. `foura_send` is the one tool that sends data (POST, PUT, PATCH, DELETE) and is marked `readOnlyHint: false` and `destructiveHint: true`, so a client can ask before it runs. All six are `openWorldHint: true` per the [MCP specification](https://modelcontextprotocol.io/specification).
 
 Every response carries human-readable text (`content`) plus a typed `structuredContent` JSON object validated against the tool's `outputSchema`. Your agent gets a predictable response contract instead of parsing prose.
 
@@ -223,6 +223,21 @@ Search Google and get the result page as JSON: organic results with the addresse
 
 A search takes tens of seconds, often 30 to 90. The tool sends `timeout_ms: 85000` unless you set it, and reports progress every 10 seconds to clients that ask for it. Keep your client's tool timeout above `timeout_ms`: a search your client abandons after it reached Google still counts. Your plan counts searches, not credits, and `boost: 2` gets the result addresses faster and counts as two searches. `search_information.next_page` names the next page to ask for. Every field is described in the [SERP API docs](https://foura.ai/docs/api/serp).
 
+### `foura_send` - send data to a site
+
+Post a form, call an API that takes a JSON body, update or delete. The read tools take only GET, HEAD and OPTIONS; anything that sends data goes through this tool.
+
+```jsonc
+{
+  "method": "POST",
+  "url": "https://api.example.com/v1/search",
+  "headers": [["Content-Type", "application/json"]],
+  "data": { "query": "coffee grinder" }
+}
+```
+
+The request leaves from one exit, with no proxy rotation and no fallback ladder, so a request that places an order or posts a message is not sent through several exits. It is repeated once only when the site refuses it with 401, 403 or 429 and sets cookies, and then with those cookies. Pass a proxy ID from `foura_proxy` to send from the exit that already opened the site.
+
 ## Built-in Prompts
 
 Six workflow templates surfaced under `/prompts` in your MCP client. They orchestrate one or more tools without you spelling out the steps.
@@ -242,7 +257,7 @@ Full recipe text + manual fallback prompts: [foura.ai/docs/mcp/recipes](https://
 
 ## Authentication
 
-Use `FOURA_API_KEY` in stdio mode or an `Authorization: Bearer pk_live_...` header with the hosted endpoint. One key authenticates all five tools.
+Use `FOURA_API_KEY` in stdio mode or an `Authorization: Bearer pk_live_...` header with the hosted endpoint. One key authenticates all six tools.
 
 Keys are managed in the [dashboard](https://foura.ai/dashboard/#api-keys), where you can create, reveal, rotate, or deactivate them. See [foura.ai/docs/getting-started/authentication](https://foura.ai/docs/getting-started/authentication) for the full key-management walkthrough.
 

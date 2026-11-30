@@ -13,8 +13,8 @@ describe("proxy inputSchema", () => {
     assert.equal(S.safeParse({ method: "GET", url: "https://example.com" }).success, false);
   });
 
-  test("3. missing inner method fails", () => {
-    assert.equal(S.safeParse({ request: { url: "https://example.com" } }).success, false);
+  test("3. missing inner method is allowed (GET is the default)", () => {
+    assert.equal(S.safeParse({ request: { url: "https://example.com" } }).success, true);
   });
 
   test("4. missing inner url fails", () => {
@@ -102,10 +102,10 @@ describe("proxy inputSchema", () => {
     }).success, true);
   });
 
-  test("20. inner method PROPFIND (regression - z.string())", () => {
-    assert.equal(S.safeParse({
-      request: { method: "PROPFIND", url: "https://example.com" },
-    }).success, true);
+  test("20. inner methods outside GET, HEAD and OPTIONS are refused", () => {
+    for (const m of ["POST", "PUT", "PATCH", "DELETE", "PROPFIND"]) {
+      assert.equal(S.safeParse({ request: { method: m, url: "https://example.com" } }).success, false, `accepted ${m}`);
+    }
   });
 
   test("21. offload_large OK", () => {
@@ -115,10 +115,10 @@ describe("proxy inputSchema", () => {
     }).success, true);
   });
 
-  test("22. inner data string OK", () => {
-    assert.equal(S.safeParse({
-      request: { method: "POST", url: "https://example.com", data: "x" },
-    }).success, true);
+  test("22. no inner body field is published", () => {
+    const r = S.safeParse({ request: { method: "GET", url: "https://example.com", data: "x" } });
+    assert.equal(r.success, true);
+    assert.equal("data" in r.data.request, false);
   });
 
   test("23. exitCountries normalizes case, whitespace, and duplicates", () => {

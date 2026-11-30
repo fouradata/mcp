@@ -50,6 +50,11 @@ describe("version anchors - all release surfaces agree with package.json", () =>
     assert.ok(src.includes(`foura-mcp/${VERSION} (serp)`));
   });
 
+  test("7c. src/tools/send.ts User-Agent matches", () => {
+    const src = readFileSync(path.join(REPO, "src/tools/send.ts"), "utf8");
+    assert.ok(src.includes(`foura-mcp/${VERSION} (send)`));
+  });
+
   test("8. package-lock.json root versions match", () => {
     assert.equal(lock.version, VERSION);
     assert.equal(lock.packages?.[""]?.version, VERSION);
@@ -76,6 +81,7 @@ describe("version anchors - all release surfaces agree with package.json", () =>
       "src/tools/browser.ts",
       "src/tools/auto.ts",
       "src/tools/serp.ts",
+      "src/tools/send.ts",
     ];
     for (const f of files) {
       const src = readFileSync(path.join(REPO, f), "utf8");

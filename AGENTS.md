@@ -6,10 +6,11 @@ deciding whether and how to use this server, read this.
 ## What this server does
 
 Fetches arbitrary **public** web pages for you: static pages, JSON APIs, JavaScript-rendered
-SPAs, and anti-bot-protected targets. It wraps the FourA web scraping API. All tools are
-read-only (`readOnlyHint: true`) and reach the open web (`openWorldHint: true`).
+SPAs, and anti-bot-protected targets. It wraps the FourA web scraping API. Five tools only
+read (`readOnlyHint: true`, GET, HEAD or OPTIONS); `foura_send` sends data and is marked `readOnlyHint: false`
+and `destructiveHint: true`. Every tool reaches the open web (`openWorldHint: true`).
 
-## Tools (five)
+## Tools (six)
 
 - **`foura_auto`** - the default. Give it a `url`; it returns the content and picks the fetch
   method for you. Use this first unless you need explicit control. Optional
@@ -28,6 +29,9 @@ read-only (`readOnlyHint: true`) and reach the open web (`openWorldHint: true`).
 - **`foura_serp`** - a Google search, returned as JSON: organic results with the addresses they
   lead to, the AI Overview and the other blocks. A search takes tens of seconds; the plan counts
   searches, not credits, and `boost: 2` counts as two.
+- **`foura_send`** - sends data: POST, PUT, PATCH or DELETE with a body (form posts, JSON APIs,
+  updates, deletes). One exit, no rotation and no fallback ladder; repeated once only when the site
+  refuses with 401, 403 or 429 and sets cookies. The read tools take GET, HEAD or OPTIONS only.
 
 The primitives compose: `foura_proxy` returns a base36 proxy ID; pass it into
 `foura_single.proxy` or `foura_browser.proxy` to reuse the same exit.

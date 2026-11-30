@@ -121,9 +121,9 @@ const ProxyValidateSchema = z
 const ProxyInnerRequestSchema = z
   .object({
     method: z
-      .string()
-      .min(1)
-      .describe("HTTP method (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, or any WebDAV verb)"),
+      .enum(["GET", "HEAD", "OPTIONS"])
+      .optional()
+      .describe("GET (default), HEAD or OPTIONS. To send data with POST, PUT, PATCH or DELETE use foura_send."),
     url: z
       .string()
       .url()
@@ -152,10 +152,6 @@ const ProxyInnerRequestSchema = z
       .string()
       .optional()
       .describe("Browser version to present, as listed in the catalogue. The newest match wins when several fit. An impossible combination returns an error listing what is available; no other browser is substituted."),
-    data: z
-      .union([z.string(), z.record(z.string(), z.unknown())])
-      .optional()
-      .describe("Request body."),
     timeout_ms: z.number().int().min(0).max(120_000).optional().describe("Per-attempt timeout in ms"),
     connect_timeout_ms: z.number().int().min(0).max(120_000).optional().describe("Timeout in ms for establishing the connection to the target through the proxy (0-120000). Omit for the default."),
     accept_timeout_ms: z.number().int().min(0).max(120_000).optional().describe("Timeout in ms to receive the first response byte after the request is sent (0-120000). Omit for the default."),
@@ -350,14 +346,15 @@ export function registerProxyTool(server: McpServer): void {
         throw e;
       }
 
-      const { offload_large, ...upstreamBody } = input;
+      const { offload_large, ...rest } = input;
+      const upstreamBody = { ...rest, request: { ...rest.request, method: rest.request.method ?? "GET" } };
 
       const res = await request(PROXY_API_URL, {
         method: "POST",
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.10.1 (proxy)",
+          "User-Agent": "foura-mcp/0.11.0 (proxy)",
         },
         body: JSON.stringify(upstreamBody),
       });
