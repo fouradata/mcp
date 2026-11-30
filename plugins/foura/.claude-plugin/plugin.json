@@ -1,0 +1,30 @@
+{
+  "name": "foura",
+  "displayName": "FourA",
+  "version": "1.0.0",
+  "description": "Live web data for Claude: read any public page through smart HTTP, rotating proxies or a full browser, follow a page's own API, and search Google, with one FourA API key.",
+  "author": {
+    "name": "FourA",
+    "url": "https://foura.ai"
+  },
+  "homepage": "https://foura.ai/docs/mcp/server",
+  "repository": "https://github.com/fouradata/mcp",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://foura.ai/privacy",
+  "keywords": [
+    "web",
+    "scraping",
+    "proxy",
+    "browser",
+    "search",
+    "serp"
+  ],
+  "userConfig": {
+    "api_key": {
+      "type": "string",
+      "title": "FourA API key",
+      "description": "Your FourA API key (pk_live_...). Create one at https://foura.ai/dashboard#api-keys",
+      "sensitive": true
+    }
+  }
+}

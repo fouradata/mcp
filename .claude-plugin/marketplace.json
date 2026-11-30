@@ -1,0 +1,14 @@
+{
+  "name": "fouradata",
+  "description": "FourA plugins for Claude: live web data and Google search through the FourA MCP server.",
+  "owner": {
+    "name": "FourA",
+    "url": "https://foura.ai"
+  },
+  "plugins": [
+    {
+      "name": "foura",
+      "source": "./plugins/foura"
+    }
+  ]
+}
