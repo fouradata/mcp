@@ -82,9 +82,9 @@ const OrganicResultSchema = z
     position: z.number().optional(),
     title: z.string().optional(),
     link: z.string().nullable().optional().describe("Where the result leads; null when it could not be resolved."),
-    snippet: z.string().optional(),
-    source: z.string().optional(),
-    date: z.string().optional(),
+    snippet: z.string().nullable().optional(),
+    source: z.string().nullable().optional(),
+    date: z.string().nullable().optional(),
   })
   .passthrough();
 

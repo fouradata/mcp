@@ -25,6 +25,7 @@ const ANSWER = {
   organic_results: [
     { position: 1, title: "The Best Coffee Grinders", link: "https://www.example.com/grinders", snippet: "We ground the same beans", page_position: 1 },
     { position: 2, title: "Burr vs Blade", link: null, snippet: "A burr grinder", page_position: 2 },
+    { position: 3, title: "Grinder FAQ", link: "https://www.example.net/faq", redirect_link: "https://www.google.com/url", displayed_link: null, source: null, snippet: null, date: null, in_scope: null, page_position: 3 },
   ],
   ai_overview: { text_blocks: [], sources: [] },
   related_searches: ["best burr grinder"],
@@ -86,9 +87,9 @@ describe("foura_serp", () => {
     assert.equal(sent.key, "pk_live_test_serp");
     assert.equal(sent.body.timeout_ms, 85000);
     assert.equal(Object.hasOwn(sent.body, "offload_large"), false);
-    assert.equal(result.structuredContent.organic_results.length, 2);
+    assert.equal(result.structuredContent.organic_results.length, 3);
     assert.equal(result.structuredContent.related_searches[0], "best burr grinder");
-    assert.match(getTextContent(result), /^200 OK · 2 results · AI Overview · next page 2 · [0-9.]+ KB · 41\.2s$/);
+    assert.match(getTextContent(result), /^200 OK · 3 results · AI Overview · next page 2 · [0-9.]+ KB · 41\.2s$/);
   });
 
   test("the caller's timeout_ms and fields pass through unchanged", async () => {
