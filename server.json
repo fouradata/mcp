@@ -1,6 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ai.foura/mcp",
+  "title": "FourA",
   "description": "Reliable web access for AI agents: smart HTTP, rotating proxies, and full-browser rendering.",
   "version": "0.10.0",
   "repository": {
@@ -8,6 +9,15 @@
     "source": "github"
   },
   "websiteUrl": "https://foura.ai/mcp",
+  "icons": [
+    {
+      "src": "https://foura.ai/logo/avatars/4a-transparent-indigo-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
   "packages": [
     {
       "registryType": "npm",
@@ -30,7 +40,23 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.foura.ai/mcp"
+      "url": "https://mcp.foura.ai/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Your FourA API key as a Bearer token, managed at https://foura.ai/dashboard/#api-keys",
+          "value": "Bearer {api_key}",
+          "isRequired": true,
+          "isSecret": true,
+          "variables": {
+            "api_key": {
+              "description": "Your FourA API key (pk_live_...)",
+              "isRequired": true,
+              "isSecret": true
+            }
+          }
+        }
+      ]
     }
   ]
 }

@@ -8,6 +8,7 @@ All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keep
 - While a search runs, `foura_serp` sends a progress notification every 10 seconds to a client that asked for progress, so the client can keep waiting instead of giving up. It sends `timeout_ms: 85000` unless you set one.
 ### Changed
 - `foura_browser`'s description calls it the most expensive and slowest way to fetch a page, since there are now five tools.
+- The registry entry (`server.json`) now carries a title, an icon and the `Authorization` header the hosted endpoint expects, so a client that installs from the MCP Registry asks for the API key.
 
 ## [0.9.0] - 2026-11-30
 ### Added
