@@ -3,7 +3,7 @@ export const LANDING_REDIRECT = "https://foura.ai/mcp";
 
 export const LLMS_TXT = `# FourA MCP server
 
-> Reliable web access for AI agents. Give FourA a public URL and get the content back through smart HTTP, rotating proxies, or a full browser. Four tools, six prompts, one API key. Hosted at https://mcp.foura.ai/mcp (Streamable HTTP) and on npm as @fouradata/mcp (local stdio).
+> Reliable web access for AI agents. Give FourA a public URL and get the content back through smart HTTP, rotating proxies, or a full browser. Five tools, six prompts, one API key. Hosted at https://mcp.foura.ai/mcp (Streamable HTTP) and on npm as @fouradata/mcp (local stdio).
 
 ## Connect
 - Hosted (Streamable HTTP): POST https://mcp.foura.ai/mcp with header "Authorization: Bearer pk_live_..."

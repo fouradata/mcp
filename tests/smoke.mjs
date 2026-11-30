@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// End-to-end smoke - initialize + tools/list + tools/call against live FourA API.
-// Run: FOURA_API_KEY=pk_live_... node tests/smoke.mjs
 
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -54,8 +52,6 @@ async function call(name, args, timeoutMs) {
   if (resp.error) return { isError: true, text: JSON.stringify(resp.error) };
   return {
     isError: resp.result?.isError === true,
-    // content[0].text is the human-readable summary ("200 OK · 1.2 KB · 0.4s");
-    // the parsed response lives in structuredContent (the typed outputSchema).
     text: resp.result?.content?.[0]?.text ?? "",
     structuredContent: resp.result?.structuredContent ?? {},
   };
@@ -86,7 +82,7 @@ async function main() {
   const listResp = await send("tools/list", {});
   const tools = listResp.result?.tools ?? [];
   const names = tools.map((t) => t.name).sort();
-  assert(`4 tools registered (got ${names.length}: ${names.join(", ")})`, names.length === 4);
+  assert(`5 tools registered (got ${names.length}: ${names.join(", ")})`, names.length === 5);
   assert("foura_auto present", names.includes("foura_auto"));
   assert("foura_single present", names.includes("foura_single"));
   assert("foura_proxy present", names.includes("foura_proxy"));

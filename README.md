@@ -105,9 +105,9 @@ For Claude Desktop, use the stdio config above. You can also bridge the hosted e
 
 ## The Tools
 
-`foura_auto` is the **default** - give it a URL and it returns the content, choosing the fetch method for you. The other three tools give you direct control over HTTP, proxy rotation, and browser rendering.
+`foura_auto` is the **default** - give it a URL and it returns the content, choosing the fetch method for you. Three more give you direct control over HTTP, proxy rotation, and browser rendering, and `foura_serp` searches Google.
 
-All four are marked `readOnlyHint: true` and `openWorldHint: true` per the [MCP specification](https://modelcontextprotocol.io/specification). Clients can use those annotations when deciding how to present or approve tool calls.
+All five are marked `readOnlyHint: true` and `openWorldHint: true` per the [MCP specification](https://modelcontextprotocol.io/specification). Clients can use those annotations when deciding how to present or approve tool calls.
 
 Every response carries human-readable text (`content`) plus a typed `structuredContent` JSON object validated against the tool's `outputSchema`. Your agent gets a predictable response contract instead of parsing prose.
 
@@ -208,6 +208,21 @@ Use this when an HTTP response isn't enough. `checkText` validates the rendered 
 
 `structuredContent` shape is intentionally different from single/proxy: `{status, headers (object, not array), body (not data), cookies (full browser cookie shape), userAgent}`.
 
+### `foura_serp` - Google search results
+
+Search Google and get the result page as JSON: organic results with the addresses they lead to, Google's AI Overview, ads, related searches, people also ask and the other blocks on the page. Use it to find pages, then read one with `foura_auto`.
+
+```jsonc
+{
+  "q": "coffee grinder",
+  "country": "us",
+  "language": "en",
+  "freshness": "month"
+}
+```
+
+A search takes tens of seconds, often 30 to 90. The tool sends `timeout_ms: 85000` unless you set it, and reports progress every 10 seconds to clients that ask for it. Keep your client's tool timeout above `timeout_ms`: a search your client abandons after it reached Google still counts. Your plan counts searches, not credits, and `boost: 2` gets the result addresses faster and counts as two searches. `search_information.next_page` names the next page to ask for. Every field is described in the [SERP API docs](https://foura.ai/docs/api/serp).
+
 ## Built-in Prompts
 
 Six workflow templates surfaced under `/prompts` in your MCP client. They orchestrate one or more tools without you spelling out the steps.
@@ -227,7 +242,7 @@ Full recipe text + manual fallback prompts: [foura.ai/docs/mcp/recipes](https://
 
 ## Authentication
 
-Use `FOURA_API_KEY` in stdio mode or an `Authorization: Bearer pk_live_...` header with the hosted endpoint. One key authenticates all four tools.
+Use `FOURA_API_KEY` in stdio mode or an `Authorization: Bearer pk_live_...` header with the hosted endpoint. One key authenticates all five tools.
 
 Keys are managed in the [dashboard](https://foura.ai/dashboard/#api-keys), where you can create, reveal, rotate, or deactivate them. See [foura.ai/docs/getting-started/authentication](https://foura.ai/docs/getting-started/authentication) for the full key-management walkthrough.
 

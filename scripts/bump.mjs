@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-/**
- * Bump every public release version anchor at once.
- *
- * Usage:  node scripts/bump.mjs <patch|minor|major>
- *   or:   npm run bump <patch|minor|major>
- *
- * Refuses to run if the version anchors are out of sync (= someone
- * sed'd by hand and broke the invariant). Refuses to run if the git tree
- * is dirty (commit first, then bump).
- */
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
@@ -23,14 +13,12 @@ if (!["patch", "minor", "major"].includes(kind)) {
   process.exit(2);
 }
 
-// 1. Refuse if git tree is dirty.
 const gitStatus = execSync("git status --porcelain", { cwd: ROOT, encoding: "utf8" }).trim();
 if (gitStatus) {
   console.error("git tree is dirty - commit or stash first.\n" + gitStatus);
   process.exit(3);
 }
 
-// 2. Resolve all source/metadata anchor points + their expected current value.
 const pkg = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"));
 const lockPath = resolve(ROOT, "package-lock.json");
 const lock = JSON.parse(readFileSync(lockPath, "utf8"));
@@ -50,11 +38,10 @@ const ANCHORS = [
   { file: "src/tools/proxy.ts",   pattern: `foura-mcp/${current} (proxy)`,   replacement: (v) => `foura-mcp/${v} (proxy)` },
   { file: "src/tools/browser.ts", pattern: `foura-mcp/${current} (browser)`, replacement: (v) => `foura-mcp/${v} (browser)` },
   { file: "src/tools/auto.ts",    pattern: `foura-mcp/${current} (auto)`,    replacement: (v) => `foura-mcp/${v} (auto)` },
-  // server.json carries the version twice (top-level + packages[0]) - replace all.
+  { file: "src/tools/serp.ts",    pattern: `foura-mcp/${current} (serp)`,    replacement: (v) => `foura-mcp/${v} (serp)` },
   { file: "server.json",          pattern: `"version": "${current}"`,        replacement: (v) => `"version": "${v}"`, all: true },
 ];
 
-// 3. Validate - every anchor must contain the current version literal.
 const missing = [];
 for (const a of ANCHORS) {
   const text = readFileSync(resolve(ROOT, a.file), "utf8");
@@ -67,7 +54,6 @@ if (missing.length) {
   process.exit(4);
 }
 
-// 4. Compute next version.
 const [maj, min, pat] = current.split(".").map(Number);
 let next;
 if (kind === "patch") next = `${maj}.${min}.${pat + 1}`;
@@ -75,7 +61,6 @@ if (kind === "minor") next = `${maj}.${min + 1}.0`;
 if (kind === "major") next = `${maj + 1}.0.0`;
 console.log(`bumping ${kind}: ${current} -> ${next}\n`);
 
-// 5. Apply.
 for (const a of ANCHORS) {
   const path = resolve(ROOT, a.file);
   const text = readFileSync(path, "utf8");
@@ -91,7 +76,6 @@ lock.packages[""].version = next;
 writeFileSync(lockPath, JSON.stringify(lock, null, 2) + "\n");
 console.log("  [ok] package-lock.json");
 
-// 6. Post-flight: scan source anchors for stale User-Agent/server version literals.
 let stale;
 try {
   stale = execSync(

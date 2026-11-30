@@ -9,7 +9,7 @@ Fetches arbitrary **public** web pages for you: static pages, JSON APIs, JavaScr
 SPAs, and anti-bot-protected targets. It wraps the FourA web scraping API. All tools are
 read-only (`readOnlyHint: true`) and reach the open web (`openWorldHint: true`).
 
-## Tools (four)
+## Tools (five)
 
 - **`foura_auto`** - the default. Give it a `url`; it returns the content and picks the fetch
   method for you. Use this first unless you need explicit control. Optional
@@ -25,6 +25,9 @@ read-only (`readOnlyHint: true`) and reach the open web (`openWorldHint: true`).
   from pages your own `validate` rule rejected.
 - **`foura_browser`** - a real browser session; JavaScript runs and the DOM finishes rendering.
   Use for SPAs and lazy-loaded content.
+- **`foura_serp`** - a Google search, returned as JSON: organic results with the addresses they
+  lead to, the AI Overview and the other blocks. A search takes tens of seconds; the plan counts
+  searches, not credits, and `boost: 2` counts as two.
 
 The primitives compose: `foura_proxy` returns a base36 proxy ID; pass it into
 `foura_single.proxy` or `foura_browser.proxy` to reuse the same exit.

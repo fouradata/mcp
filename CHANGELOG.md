@@ -2,6 +2,13 @@
 
 All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keepachangelog.com); [SemVer](https://semver.org).
 
+## [0.10.0] - 2026-11-30
+### Added
+- `foura_serp`: search Google and get the result page as JSON, with organic results and the addresses they lead to, Google's AI Overview, ads, related searches, people also ask and the other blocks. Inputs: `q`, `country`, `language`, `page`, `freshness`, `tbs`, `boost`, `ai_overview`, `timeout_ms` and `offload_large`. Your plan counts searches, not credits; `boost: 2` counts as two. A refusal by your plan arrives as `plan_limit_serp` with `retryAfter`.
+- While a search runs, `foura_serp` sends a progress notification every 10 seconds to a client that asked for progress, so the client can keep waiting instead of giving up. It sends `timeout_ms: 85000` unless you set one.
+### Changed
+- `foura_browser`'s description calls it the most expensive and slowest way to fetch a page, since there are now five tools.
+
 ## [0.9.0] - 2026-11-30
 ### Added
 - MCP protocol revision 2026-07-28 over Streamable HTTP and stdio: `server/discover`, a per-request `_meta` envelope, no `initialize` handshake. The earlier revisions (2025-11-25 back to 2024-10-07) are still served on the same endpoint and the same stdio process, so existing clients keep working unchanged.
