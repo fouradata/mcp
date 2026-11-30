@@ -1,0 +1,16 @@
+{
+  "name": "fouradata",
+  "owner": {
+    "name": "FourA"
+  },
+  "metadata": {
+    "description": "FourA plugins: live web data and Google search through the FourA MCP server."
+  },
+  "plugins": [
+    {
+      "name": "foura",
+      "source": "plugins/foura",
+      "description": "Read any public page through smart HTTP, rotating proxies or a full browser, follow a page's own API, search Google, and send data to a site with a separate tool."
+    }
+  ]
+}

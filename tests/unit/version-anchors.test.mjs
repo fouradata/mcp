@@ -65,6 +65,11 @@ describe("version anchors - all release surfaces agree with package.json", () =>
     assert.equal(serverManifest.packages?.[0]?.version, VERSION);
   });
 
+  test("9b. gemini-extension.json version matches", () => {
+    const gemini = JSON.parse(readFileSync(path.join(REPO, "gemini-extension.json"), "utf8"));
+    assert.equal(gemini.version, VERSION);
+  });
+
   test("10. CHANGELOG.md latest entry header references current or [Unreleased]", () => {
     const cl = readFileSync(path.join(REPO, "CHANGELOG.md"), "utf8");
     const hasUnreleased = cl.includes("## [Unreleased]");

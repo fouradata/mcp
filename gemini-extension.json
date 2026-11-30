@@ -1,0 +1,19 @@
+{
+  "name": "foura",
+  "version": "0.11.0",
+  "description": "Live web data for Gemini CLI: read any public page through smart HTTP, rotating proxies or a full browser, search Google, and send data to a site with a separate tool.",
+  "mcpServers": {
+    "foura": {
+      "command": "npx",
+      "args": ["-y", "@fouradata/mcp"]
+    }
+  },
+  "settings": [
+    {
+      "name": "FourA API key",
+      "description": "Your FourA API key (pk_live_...). Create one at https://foura.ai/dashboard#api-keys",
+      "envVar": "FOURA_API_KEY",
+      "sensitive": true
+    }
+  ]
+}
