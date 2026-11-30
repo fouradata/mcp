@@ -222,7 +222,7 @@ export function registerBrowserTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.9.0 (browser)",
+          "User-Agent": "foura-mcp/0.10.0 (browser)",
         },
         body: JSON.stringify(upstreamBody),
       });
