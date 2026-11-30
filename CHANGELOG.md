@@ -2,6 +2,10 @@
 
 All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keepachangelog.com); [SemVer](https://semver.org).
 
+## [0.10.1] - 2026-11-30
+### Fixed
+- `foura_serp` failed a search whose results had no snippet, source or date (Google shows none for some results) with `output_validation_failed`, although the search had run and counted. Those fields may now be `null`, as the SERP API documents.
+
 ## [0.10.0] - 2026-11-30
 ### Added
 - `foura_serp`: search Google and get the result page as JSON, with organic results and the addresses they lead to, Google's AI Overview, ads, related searches, people also ask and the other blocks. Inputs: `q`, `country`, `language`, `page`, `freshness`, `tbs`, `boost`, `ai_overview`, `timeout_ms` and `offload_large`. Your plan counts searches, not credits; `boost: 2` counts as two. A refusal by your plan arrives as `plan_limit_serp` with `retryAfter`.

@@ -82,9 +82,9 @@ const OrganicResultSchema = z
     position: z.number().optional(),
     title: z.string().optional(),
     link: z.string().nullable().optional().describe("Where the result leads; null when it could not be resolved."),
-    snippet: z.string().optional(),
-    source: z.string().optional(),
-    date: z.string().optional(),
+    snippet: z.string().nullable().optional(),
+    source: z.string().nullable().optional(),
+    date: z.string().nullable().optional(),
   })
   .passthrough();
 
@@ -206,7 +206,7 @@ export function registerSerpTool(server: McpServer): void {
           headers: {
             "X-API-Key": getApiKey(),
             "Content-Type": "application/json",
-            "User-Agent": "foura-mcp/0.10.0 (serp)",
+            "User-Agent": "foura-mcp/0.10.1 (serp)",
           },
           body: JSON.stringify(upstreamBody),
           headersTimeout: upstreamBody.timeout_ms + 15_000,
