@@ -5,7 +5,7 @@ description: Read a public web page, follow the API a page calls, or search Goog
 
 # Live web data with FourA
 
-FourA gives you five tools that share one API key. Pick by what you already know about the task.
+FourA gives you six tools that share one API key. Pick by what you already know about the task.
 
 ## Pick the tool
 
@@ -14,7 +14,9 @@ FourA gives you five tools that share one API key. Pick by what you already know
   challenge page or an empty shell comes back as a failure instead of as content.
 - **You have no URL yet:** `foura_serp`. Search Google with `q`, and set `country`, `language` and `freshness` when
   they matter. Then read the best result with `foura_auto`. Do not fetch a google.com results page with another tool.
-- **A plain page or a JSON API, with your own headers and body:** `foura_single`.
+- **A plain page or a JSON API, with your own headers:** `foura_single`.
+- **You must send data (a form post, an API that takes a body, an update or a delete):** `foura_send`, with
+  `method` and `data`. It is the only tool that sends POST, PUT, PATCH or DELETE, and Claude asks before it runs.
 - **The site blocks you, or the exit country matters:** `foura_proxy`, with `exitCountries` when the country must be
   exact. Reuse the returned `proxy` id in `foura_single.proxy` or `foura_browser.proxy` to stay on the same exit.
 - **The content appears only after JavaScript runs:** `foura_browser`. Use `checkText` to fail fast on the wrong page.

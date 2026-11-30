@@ -4,7 +4,7 @@ Live web data for Claude: read any public web page through smart HTTP, rotating 
 the API a JavaScript page calls, and search Google, all with one FourA API key.
 
 The plugin connects Claude to the hosted FourA MCP server at `https://mcp.foura.ai/mcp` and adds a skill that tells
-Claude which of the five tools to use for each kind of task.
+Claude which of the six tools to use for each kind of task.
 
 ## Install
 
@@ -24,5 +24,5 @@ your key. FourA fetches the page or runs the search and returns the result. Call
 
 ## Tools
 
-`foura_auto`, `foura_single`, `foura_proxy`, `foura_browser` and `foura_serp`. Full reference:
+`foura_auto`, `foura_single`, `foura_proxy`, `foura_browser` and `foura_serp` read; `foura_send` sends data. Full reference:
 https://foura.ai/docs/mcp/server

@@ -4,6 +4,7 @@ import { registerProxyTool } from "./tools/proxy.js";
 import { registerBrowserTool } from "./tools/browser.js";
 import { registerAutoTool } from "./tools/auto.js";
 import { registerSerpTool } from "./tools/serp.js";
+import { registerSendTool } from "./tools/send.js";
 import { registerResourceHandler } from "./resources.js";
 import { registerPrompts } from "./prompts.js";
 
@@ -38,6 +39,7 @@ export function createServer(): McpServer {
   registerBrowserTool(server);
   registerAutoTool(server);
   registerSerpTool(server);
+  registerSendTool(server);
   registerResourceHandler(server);
   registerPrompts(server);
 

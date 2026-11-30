@@ -9,8 +9,8 @@ describe("single inputSchema", () => {
     assert.equal(S.safeParse({ method: "GET", url: "https://example.com" }).success, true);
   });
 
-  test("2. missing method fails", () => {
-    assert.equal(S.safeParse({ url: "https://example.com" }).success, false);
+  test("2. missing method is allowed (GET is the default)", () => {
+    assert.equal(S.safeParse({ url: "https://example.com" }).success, true);
   });
 
   test("3. missing url fails", () => {
@@ -34,19 +34,18 @@ describe("single inputSchema", () => {
     assert.equal(S.safeParse({ method: "GET", url }).success, true);
   });
 
-  test("8. non-enum method accepted (regression fix)", () => {
-    // The method stays open so WebDAV and CalDAV verbs work.
-    assert.equal(S.safeParse({ method: "PROPFIND", url: "https://example.com" }).success, true);
-    assert.equal(S.safeParse({ method: "MKCOL", url: "https://example.com" }).success, true);
-    assert.equal(S.safeParse({ method: "CONNECT", url: "https://example.com" }).success, true);
+  test("8. methods outside GET, HEAD and OPTIONS are refused", () => {
+    for (const m of ["POST", "PUT", "PATCH", "DELETE", "PROPFIND", "MKCOL", "CONNECT", "get"]) {
+      assert.equal(S.safeParse({ method: m, url: "https://example.com" }).success, false, `accepted ${m}`);
+    }
   });
 
   test("9. wrong-type method fails", () => {
     assert.equal(S.safeParse({ method: 42, url: "https://example.com" }).success, false);
   });
 
-  test("10. all standard methods OK", () => {
-    for (const m of ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]) {
+  test("10. every safe method OK", () => {
+    for (const m of ["GET", "HEAD", "OPTIONS"]) {
       assert.equal(S.safeParse({ method: m, url: "https://example.com" }).success, true, `failed for ${m}`);
     }
   });
@@ -108,12 +107,14 @@ describe("single inputSchema", () => {
     }).success, false);
   });
 
-  test("23. data string OK", () => {
-    assert.equal(S.safeParse({ method: "POST", url: "https://example.com", data: "raw body" }).success, true);
+  test("23. no body field is published", () => {
+    assert.equal("data" in single.inputSchema.shape, false);
   });
 
-  test("24. data object OK", () => {
-    assert.equal(S.safeParse({ method: "POST", url: "https://example.com", data: { foo: 1 } }).success, true);
+  test("24. a body sent anyway does not reach the request", () => {
+    const r = S.safeParse({ method: "GET", url: "https://example.com", data: { foo: 1 } });
+    assert.equal(r.success, true);
+    assert.equal("data" in r.data, false);
   });
 
   test("25. data array fails (not string/object)", () => {

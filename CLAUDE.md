@@ -41,9 +41,10 @@ default `false` if your client doesn't support them.
 
 ## What you get
 
-Five tools (`foura_auto`, `foura_single`, `foura_proxy`, `foura_browser`, `foura_serp`) and six prompts under
-`/prompts`. All tools are read-only, so Claude clients that auto-approve trusted read-only tools
-call them without a per-request confirmation prompt. Start with `foura_auto` - give it a URL and
+Six tools (`foura_auto`, `foura_single`, `foura_proxy`, `foura_browser`, `foura_serp`, `foura_send`) and six
+prompts under `/prompts`. The five that read are read-only, so Claude clients that auto-approve trusted
+read-only tools call them without a per-request confirmation prompt; `foura_send`, which sends data, asks
+first. Start with `foura_auto` - give it a URL and
 it returns the page, choosing the fetch method for you.
 
 ---

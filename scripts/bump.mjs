@@ -39,6 +39,7 @@ const ANCHORS = [
   { file: "src/tools/browser.ts", pattern: `foura-mcp/${current} (browser)`, replacement: (v) => `foura-mcp/${v} (browser)` },
   { file: "src/tools/auto.ts",    pattern: `foura-mcp/${current} (auto)`,    replacement: (v) => `foura-mcp/${v} (auto)` },
   { file: "src/tools/serp.ts",    pattern: `foura-mcp/${current} (serp)`,    replacement: (v) => `foura-mcp/${v} (serp)` },
+  { file: "src/tools/send.ts",    pattern: `foura-mcp/${current} (send)`,    replacement: (v) => `foura-mcp/${v} (send)` },
   { file: "server.json",          pattern: `"version": "${current}"`,        replacement: (v) => `"version": "${v}"`, all: true },
 ];
 
