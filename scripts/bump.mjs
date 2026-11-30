@@ -41,6 +41,7 @@ const ANCHORS = [
   { file: "src/tools/serp.ts",    pattern: `foura-mcp/${current} (serp)`,    replacement: (v) => `foura-mcp/${v} (serp)` },
   { file: "src/tools/send.ts",    pattern: `foura-mcp/${current} (send)`,    replacement: (v) => `foura-mcp/${v} (send)` },
   { file: "server.json",          pattern: `"version": "${current}"`,        replacement: (v) => `"version": "${v}"`, all: true },
+  { file: "gemini-extension.json", pattern: `"version": "${current}"`,       replacement: (v) => `"version": "${v}"` },
 ];
 
 const missing = [];
