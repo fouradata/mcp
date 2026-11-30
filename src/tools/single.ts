@@ -398,7 +398,7 @@ export function registerSingleTool(server: McpServer): void {
       },
     },
     async (input) => guardHandler("single", z.object(singleOutputShape), () =>
-      singleRequest("single", "foura-mcp/0.10.1 (single)", { ...input, method: input.method ?? "GET" }),
+      singleRequest("single", "foura-mcp/0.11.0 (single)", { ...input, method: input.method ?? "GET" }),
     ),
   );
 }

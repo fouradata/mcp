@@ -3,7 +3,7 @@
   "name": "ai.foura/mcp",
   "title": "FourA",
   "description": "Reliable web access for AI agents: smart HTTP, rotating proxies, and full-browser rendering.",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "repository": {
     "url": "https://github.com/fouradata/mcp",
     "source": "github"
@@ -23,7 +23,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@fouradata/mcp",
-      "version": "0.10.1",
+      "version": "0.11.0",
       "transport": {
         "type": "stdio"
       },
