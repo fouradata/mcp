@@ -1,11 +1,3 @@
-// Published tool schemas must validate in either JSON Schema dialect a client may implement.
-//
-// The SDK converts our Zod shapes with a draft-07 target. Two things follow from that and both
-// have broken real clients: the emitted schema carries a `$schema` pointing at the draft-07
-// meta-schema, and a Zod tuple emits the draft-07 array form of `items`, which 2020-12 replaced
-// with `prefixItems`. A client validating strictly against 2020-12 drops such a tool at load
-// time, or fails the first call. Neither symptom is visible from a client that happens to
-// validate in draft-07, so it is pinned here.
 import { test, before, after, describe } from "node:test";
 import assert from "node:assert/strict";
 import Ajv from "ajv";
@@ -42,7 +34,7 @@ function schemasOf(tool) {
 
 describe("published tool schemas are dialect neutral", () => {
   test("every tool publishes an input and an output schema", () => {
-    assert.equal(tools.length, 4);
+    assert.equal(tools.length, 5);
     for (const tool of tools) {
       assert.ok(tool.inputSchema, `${tool.name} input schema`);
       assert.ok(tool.outputSchema, `${tool.name} output schema`);

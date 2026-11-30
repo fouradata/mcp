@@ -3,6 +3,7 @@ import { registerSingleTool } from "./tools/single.js";
 import { registerProxyTool } from "./tools/proxy.js";
 import { registerBrowserTool } from "./tools/browser.js";
 import { registerAutoTool } from "./tools/auto.js";
+import { registerSerpTool } from "./tools/serp.js";
 import { registerResourceHandler } from "./resources.js";
 import { registerPrompts } from "./prompts.js";
 
@@ -36,6 +37,7 @@ export function createServer(): McpServer {
   registerProxyTool(server);
   registerBrowserTool(server);
   registerAutoTool(server);
+  registerSerpTool(server);
   registerResourceHandler(server);
   registerPrompts(server);
 

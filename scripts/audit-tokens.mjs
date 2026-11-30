@@ -1,16 +1,11 @@
 #!/usr/bin/env node
-/**
- * Estimate the serialized tools/list size and fail when it exceeds the context budget.
- * Set BUDGET_TOKENS to override the default ceiling.
- */
 
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
-// Keep enough room for all four tool schemas without letting descriptions grow unchecked.
-const BUDGET = Number(process.env.BUDGET_TOKENS ?? 13000);
+const BUDGET = Number(process.env.BUDGET_TOKENS ?? 14500);
 const CHARS_PER_TOKEN = 3.5;
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
