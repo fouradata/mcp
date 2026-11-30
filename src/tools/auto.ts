@@ -257,8 +257,7 @@ export function registerAutoTool(server: McpServer): void {
         "together rather than for one. What it cannot do is the reason to reach for another tool: a strict " +
         "exit country and a pinned exit live on foura_proxy (auto can only avoid exits, through " +
         "ignoreProxies, or escalate to a premium exit with exitClass); choosing which browser is presented to the target lives on foura_single " +
-        "and foura_proxy; a scripted browser session lives on foura_browser; finding pages for a query, " +
-        "with no URL yet, lives on foura_serp. A request that names any of " +
+        "and foura_proxy; a scripted browser session lives on foura_browser. A request that names any of " +
         "those belongs there rather than here. One FourA API key authenticates every call, the result " +
         "reports the credits it spent, which is the sum of the attempts it made, and a refusal by your own " +
         "plan arrives as a plan_limit_ code with retryAfter rather than as a block by the target.",

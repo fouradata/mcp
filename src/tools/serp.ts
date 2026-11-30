@@ -165,9 +165,7 @@ export function registerSerpTool(server: McpServer): void {
       description:
         "Search Google and get the result page as JSON: organic results with the addresses they lead " +
         "to, Google's AI Overview, ads, related searches, people also ask and the other blocks. Use it " +
-        "to find pages, then read a page with foura_auto. It is the tool for every Google search: do not " +
-        "fetch a google.com results page with another tool, and search from another country with country " +
-        "here rather than through a proxy exit. country and language set where and in which " +
+        "to find pages, then read a page with foura_auto. country and language set where and in which " +
         "language Google searches, freshness or tbs narrow by date, and page walks the results " +
         "(search_information.next_page names the next one). A search takes tens of seconds, often 30 " +
         "to 90: keep timeout_ms under your client's tool timeout, because a search your client " +
