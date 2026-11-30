@@ -206,7 +206,7 @@ export function registerSerpTool(server: McpServer): void {
           headers: {
             "X-API-Key": getApiKey(),
             "Content-Type": "application/json",
-            "User-Agent": "foura-mcp/0.10.0 (serp)",
+            "User-Agent": "foura-mcp/0.10.1 (serp)",
           },
           body: JSON.stringify(upstreamBody),
           headersTimeout: upstreamBody.timeout_ms + 15_000,
