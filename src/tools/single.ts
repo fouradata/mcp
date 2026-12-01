@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
-import { storePayload, THRESHOLD_BYTES } from "../resources.js";
+import { storePayload, shouldOffload } from "../resources.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
 
 function extractContentType(headers: unknown): string | null {
@@ -181,7 +181,7 @@ export const singleRequestShape = {
   offload_large: z
     .boolean()
     .optional()
-    .describe("If true, response bodies of 50 KB or more are returned as a resource_link instead of inlined. Default false. Read the returned offloaded_resource_uri with resources/read."),
+    .describe("Bodies of 100 KB or more come back as a resource_link by default; read offloaded_resource_uri with resources/read. true lowers the limit to 50 KB, false always inlines."),
 };
 
 const singleInputShape = {
@@ -342,11 +342,10 @@ export async function singleRequest(
     ? `${parsedObj.total_time}s`
     : "-";
 
-  const shouldOffload = offload_large === true
-    && bodyStr
-    && Buffer.byteLength(bodyStr, "utf8") >= THRESHOLD_BYTES;
+  const offload = bodyStr
+    && shouldOffload(offload_large, Buffer.byteLength(bodyStr, "utf8"));
 
-  if (shouldOffload && bodyStr) {
+  if (offload && bodyStr) {
     const ct = extractContentType(parsedObj.headers) ?? "text/plain";
     const stored = await storePayload(bodyStr, ct, "response-body");
     const sizeKb = (stored.size / 1024).toFixed(1);
@@ -377,7 +376,7 @@ export function registerSingleTool(server: McpServer): void {
   server.registerTool(
     "foura_single",
     {
-      title: "FourA - single HTTP request",
+      title: "Single HTTP request",
       description:
         "Send one HTTP request and return the response. Use it for static pages, JSON APIs, and " +
         "server-rendered HTML, with your own headers and cookies. Set browser, os, or version " +

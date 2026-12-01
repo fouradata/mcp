@@ -16,7 +16,15 @@ Or connect to the hosted endpoint (Streamable HTTP):
 claude mcp add --transport http foura https://mcp.foura.ai/mcp --header "Authorization: Bearer pk_live_..."
 ```
 
-## Claude Desktop
+## claude.ai, Claude Desktop and Claude mobile
+
+Add a custom connector in claude.ai (Customize > Connectors > Add custom connector) with the URL
+`https://mcp.foura.ai/mcp`. Choose **Sign in now** and **Use Claude's published identity**, sign in
+to FourA, pick the API key and whether Claude may send data, then Allow. The connector is then
+available in claude.ai, Claude Desktop and the Claude mobile app. In Claude Code the same sign-in
+works with `claude mcp add --transport http foura https://mcp.foura.ai/mcp` and then `/mcp`.
+
+## Claude Desktop with a local server
 
 Add this to `claude_desktop_config.json` (Settings -> Developer -> Edit Config):
 
@@ -33,11 +41,10 @@ Add this to `claude_desktop_config.json` (Settings -> Developer -> Edit Config):
 ```
 
 **Gotcha:** fully quit Claude Desktop (`Cmd+Q` on macOS) before editing the config. If it is
-still running, it overwrites your edits with its in-memory config on exit. Use the stdio config
-above for Claude Desktop; remote transport support varies by client version.
+still running, it overwrites your edits with its in-memory config on exit.
 
-`offload_large` requires a client that can read MCP `resource_link` blocks. Leave it at the
-default `false` if your client doesn't support them.
+A body of 100 KB or more comes back as a `resource_link` that Claude reads with `resources/read`.
+Pass `offload_large: false` to always get it inline.
 
 ## What you get
 

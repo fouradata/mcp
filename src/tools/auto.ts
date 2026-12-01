@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
-import { storePayload, THRESHOLD_BYTES } from "../resources.js";
+import { storePayload, shouldOffload } from "../resources.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
 
 function extractContentType(headers: unknown): string | null {
@@ -191,7 +191,7 @@ const autoInputShape = {
   offload_large: z
     .boolean()
     .optional()
-    .describe("If true, response bodies of 50 KB or more are returned as a resource_link instead of inlined. Default false. Read the returned offloaded_resource_uri with resources/read."),
+    .describe("Bodies of 100 KB or more come back as a resource_link by default; read offloaded_resource_uri with resources/read. true lowers the limit to 50 KB, false always inlines."),
 };
 
 async function guardHandler(
@@ -240,7 +240,7 @@ export function registerAutoTool(server: McpServer): void {
   server.registerTool(
     "foura_auto",
     {
-      title: "FourA - auto (smart fetch, picks the method for you)",
+      title: "Smart fetch",
       description:
         "Give it a public URL and get the content back. Use it when only the content matters and not how " +
         "it is fetched: it escalates from a direct request to a rotating proxy to a full browser only as " +
@@ -378,11 +378,10 @@ export function registerAutoTool(server: McpServer): void {
       const rungLabel = meta.rung ? ` · ${meta.rung}` : "";
       const creditLabel = typeof meta.credits === "number" ? ` · ${meta.credits}cr` : "";
 
-      const shouldOffload = offload_large === true
-        && bodyStr
-        && Buffer.byteLength(bodyStr, "utf8") >= THRESHOLD_BYTES;
+      const offload = bodyStr
+        && shouldOffload(offload_large, Buffer.byteLength(bodyStr, "utf8"));
 
-      if (shouldOffload && bodyStr) {
+      if (offload && bodyStr) {
         const ct = extractContentType(parsedObj.headers) ?? "text/plain";
         const stored = await storePayload(bodyStr, ct, "response-body");
         const sizeKb = (stored.size / 1024).toFixed(1);

@@ -6,6 +6,12 @@ import { McpServer, ResourceNotFoundError, ResourceTemplate } from "@modelcontex
 import { getApiKey } from "./auth.js";
 
 export const THRESHOLD_BYTES = 50_000;
+export const INLINE_LIMIT_BYTES = 100_000;
+
+export function shouldOffload(choice: boolean | undefined, sizeBytes: number): boolean {
+  if (choice === false) return false;
+  return sizeBytes >= (choice === true ? THRESHOLD_BYTES : INLINE_LIMIT_BYTES);
+}
 
 export const PAYLOADS_DIR =
   process.env.FOURA_MCP_PAYLOADS_DIR ?? path.join(tmpdir(), "foura-mcp-payloads");

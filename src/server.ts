@@ -8,6 +8,7 @@ import { registerSendTool } from "./tools/send.js";
 import { canSendData, isOAuthRequest } from "./auth.js";
 import { registerResourceHandler } from "./resources.js";
 import { registerPrompts } from "./prompts.js";
+import { textMirroredTools } from "./result.js";
 
 const SHARED_LIST_CACHE = { ttlMs: 3_600_000, cacheScope: "public" } as const;
 const PRIVATE_LIST_CACHE = { ttlMs: 3_600_000, cacheScope: "private" } as const;
@@ -37,6 +38,7 @@ export function createServer(): McpServer {
     },
   });
 
+  textMirroredTools(server);
   registerSingleTool(server);
   registerProxyTool(server);
   registerBrowserTool(server);

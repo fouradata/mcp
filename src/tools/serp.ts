@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
-import { storePayload, THRESHOLD_BYTES } from "../resources.js";
+import { storePayload, shouldOffload } from "../resources.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
 
 const SERP_API_URL =
@@ -74,7 +74,7 @@ const serpInputShape = {
   offload_large: z
     .boolean()
     .optional()
-    .describe("If true, a result of 50 KB or more is returned as a resource_link instead of inlined. Default false. Read the returned offloaded_resource_uri with resources/read."),
+    .describe("A result of 100 KB or more comes back as a resource_link by default; read offloaded_resource_uri with resources/read. true lowers the limit to 50 KB, false always inlines."),
 };
 
 const OrganicResultSchema = z
@@ -161,7 +161,7 @@ export function registerSerpTool(server: McpServer): void {
   server.registerTool(
     "foura_serp",
     {
-      title: "FourA - Google search results",
+      title: "Google search results",
       description:
         "Search Google and get the result page as JSON: organic results with the addresses they lead " +
         "to, Google's AI Overview, ads, related searches, people also ask and the other blocks. Use it " +
@@ -267,7 +267,7 @@ export function registerSerpTool(server: McpServer): void {
         const sizeKb = (sizeBytes / 1024).toFixed(1);
         const summary = `200 OK · ${organic} results${overviewLabel}${nextLabel} · ${sizeKb} KB${tookLabel}`;
 
-        if (offload_large === true && sizeBytes >= THRESHOLD_BYTES) {
+        if (shouldOffload(offload_large, sizeBytes)) {
           const stored = await storePayload(text, "application/json", "serp-result");
           return {
             content: [

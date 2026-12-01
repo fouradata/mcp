@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
-import { storePayload, THRESHOLD_BYTES } from "../resources.js";
+import { storePayload, shouldOffload } from "../resources.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
 
 function extractContentTypeFromObject(headers: unknown): string | null {
@@ -172,14 +172,14 @@ const browserInputShape = {
   offload_large: z
     .boolean()
     .optional()
-    .describe("If true, response bodies of 50 KB or more are returned as a resource_link instead of inlined. Default false. Read the returned offloaded_resource_uri with resources/read."),
+    .describe("Bodies of 100 KB or more come back as a resource_link by default; read offloaded_resource_uri with resources/read. true lowers the limit to 50 KB, false always inlines."),
 };
 
 export function registerBrowserTool(server: McpServer): void {
   server.registerTool(
     "foura_browser",
     {
-      title: "FourA - full browser navigation",
+      title: "Full browser navigation",
       description:
         "Load a public URL in a full browser session. JavaScript runs, the DOM renders, and cookies " +
         "come back with the response. Use it for single-page apps, lazy-loaded content, or supported " +
@@ -310,11 +310,10 @@ export function registerBrowserTool(server: McpServer): void {
 
       const statusLabel = parsedObj.status ?? "?";
 
-      const shouldOffload = offload_large === true
-        && bodyStr
-        && Buffer.byteLength(bodyStr, "utf8") >= THRESHOLD_BYTES;
+      const offload = bodyStr
+        && shouldOffload(offload_large, Buffer.byteLength(bodyStr, "utf8"));
 
-      if (shouldOffload && bodyStr) {
+      if (offload && bodyStr) {
         const ct = extractContentTypeFromObject(parsedObj.headers) ?? "text/html";
         const stored = await storePayload(bodyStr, ct, "rendered-page.html");
         const sizeKb = (stored.size / 1024).toFixed(1);

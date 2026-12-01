@@ -89,7 +89,9 @@ describe("foura_serp", () => {
     assert.equal(Object.hasOwn(sent.body, "offload_large"), false);
     assert.equal(result.structuredContent.organic_results.length, 3);
     assert.equal(result.structuredContent.related_searches[0], "best burr grinder");
-    assert.match(getTextContent(result), /^200 OK · 3 results · AI Overview · next page 2 · [0-9.]+ KB · 41\.2s$/);
+    const [summary, json] = getTextContent(result).split("\n\n");
+    assert.match(summary, /^200 OK · 3 results · AI Overview · next page 2 · [0-9.]+ KB · 41\.2s$/);
+    assert.deepEqual(JSON.parse(json), result.structuredContent);
   });
 
   test("the caller's timeout_ms and fields pass through unchanged", async () => {

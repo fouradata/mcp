@@ -26,7 +26,7 @@ export function registerSendTool(server: McpServer): void {
   server.registerTool(
     "foura_send",
     {
-      title: "FourA - send data (POST, PUT, PATCH, DELETE)",
+      title: "Send data to a site",
       description:
         "Send one HTTP request that carries data or changes something on the target: a form post, an API " +
         "that takes a JSON body, an update or a delete. Put the body in data and your headers and cookies " +
