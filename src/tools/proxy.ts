@@ -342,7 +342,7 @@ export function registerProxyTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.12.0 (proxy)",
+          "User-Agent": "foura-mcp/0.12.1 (proxy)",
         },
         body: JSON.stringify(upstreamBody),
       });
