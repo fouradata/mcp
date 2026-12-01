@@ -283,6 +283,8 @@ Every error (`isError: true`) carries a `structuredContent` envelope with at min
 
 Where the upstream returned a status, you also get `status` (HTTP code) and on rate-limit / capacity errors the FourA API envelope adds `retryAfter`, `current.{concurrency, rpm}`, `limits.{maxConcurrency, maxRpm}`.
 
+The text of a failed call ends with a line `Code: <code>.` and, for a plan limit, a refused key, a strict country scope or a temporary refusal, one sentence on what to do next, so a client that shows the model only the text still gets the code.
+
 | `code` | When | Retry safe? |
 |---|---|---|
 | `ssrf_blocked` | Target resolves to a private or reserved address | No - change the URL |
@@ -335,11 +337,11 @@ For a protected JavaScript page, find a working route with `foura_proxy` before 
 
 To choose a different proxy on the next `foura_proxy` call, pass the previous ID as `ignoreProxies: ["4DZ3VE"]`. The `proxy` field on `foura_single` and `foura_browser` also accepts raw URLs (`http://host:port`, `socks5://...`) if you have your own list.
 
-## Large responses - `offload_large` (default: 100 KB)
+## Large responses - `offload_large` (default: 40 KB)
 
-A body of 100 KB or more is returned as a `resource_link`, so a large page does not overflow your client's tool-result limit (some clients cap one result at about 150,000 characters). Your client reads the body with `resources/read` when it needs it. The resource remains available for one hour.
+A body of 40 KB or more is returned as a `resource_link`, so a large page does not overflow your client's tool-result limit (the body is in the result twice, as text and as `structuredContent`, and some clients cap one result at about 150,000 characters). Your client reads the body with `resources/read` when it needs it. The resource remains available for one hour.
 
-- `offload_large: true` lowers the limit to 50 KB.
+- `offload_large: true` lowers the limit to 20 KB.
 - `offload_large: false` always returns the body inline, whatever its size. Use it if your client cannot read `resource_link` blocks.
 
 ```jsonc
@@ -369,7 +371,7 @@ Configurable environment:
 |---|---|---|
 | `PORT` | `3076` | HTTP listen port |
 | `FOURA_API_BASE` | `https://api.foura.ai/api` | Upstream FourA REST base URL |
-| `FOURA_MCP_PAYLOADS_DIR` | `/data/payloads` | Where responses of 50 KB or more are cached on disk |
+| `FOURA_MCP_PAYLOADS_DIR` | `/data/payloads` | Where offloaded responses are cached on disk |
 
 See [DEVELOPMENT.md](./DEVELOPMENT.md) for the local build and test workflow.
 

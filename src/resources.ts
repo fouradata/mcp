@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { McpServer, ResourceNotFoundError, ResourceTemplate } from "@modelcontextprotocol/server";
 import { getApiKey } from "./auth.js";
 
-export const THRESHOLD_BYTES = 50_000;
-export const INLINE_LIMIT_BYTES = 100_000;
+export const THRESHOLD_BYTES = 20_000;
+export const INLINE_LIMIT_BYTES = 40_000;
 
 export function shouldOffload(choice: boolean | undefined, sizeBytes: number): boolean {
   if (choice === false) return false;

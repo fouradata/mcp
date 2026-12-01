@@ -74,7 +74,7 @@ const serpInputShape = {
   offload_large: z
     .boolean()
     .optional()
-    .describe("A result of 100 KB or more comes back as a resource_link by default; read offloaded_resource_uri with resources/read. true lowers the limit to 50 KB, false always inlines."),
+    .describe("A result of 40 KB or more comes back as a resource_link by default; read offloaded_resource_uri with resources/read. true lowers the limit to 20 KB, false always inlines."),
 };
 
 const OrganicResultSchema = z

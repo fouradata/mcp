@@ -4,27 +4,36 @@ import { mkdtempSync, rmSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-let storePayload, THRESHOLD_BYTES, hashApiKey, withApiKey;
+let storePayload, THRESHOLD_BYTES, INLINE_LIMIT_BYTES, shouldOffload, hashApiKey, withApiKey;
 
 describe("resources - THRESHOLD_BYTES + storePayload (tenant-isolated)", () => {
-  test("1. THRESHOLD_BYTES === 50_000", async () => {
+  test("1. THRESHOLD_BYTES === 20_000 and the default limit is 40_000", async () => {
     process.env.FOURA_MCP_PAYLOADS_DIR = mkdtempSync(path.join(tmpdir(), "foura-mcp-test-"));
     process.env.FOURA_API_KEY = "pk_live_unit_test_default_key";
-    ({ storePayload, THRESHOLD_BYTES, hashApiKey } = await import("../../dist/resources.js"));
+    ({ storePayload, THRESHOLD_BYTES, INLINE_LIMIT_BYTES, shouldOffload, hashApiKey } = await import("../../dist/resources.js"));
     ({ withApiKey } = await import("../../dist/auth.js"));
-    assert.equal(THRESHOLD_BYTES, 50_000);
+    assert.equal(THRESHOLD_BYTES, 20_000);
+    assert.equal(INLINE_LIMIT_BYTES, 40_000);
   });
 
-  test("2. 49999 bytes < THRESHOLD", () => {
-    assert.ok(Buffer.byteLength("a".repeat(49999), "utf8") < THRESHOLD_BYTES);
+  test("1b. default offloads from 40 KB, true from 20 KB, false never", () => {
+    assert.equal(shouldOffload(undefined, 39_999), false);
+    assert.equal(shouldOffload(undefined, 40_000), true);
+    assert.equal(shouldOffload(true, 19_999), false);
+    assert.equal(shouldOffload(true, 20_000), true);
+    assert.equal(shouldOffload(false, 10_000_000), false);
   });
 
-  test("3. 50001 bytes >= THRESHOLD", () => {
-    assert.ok(Buffer.byteLength("a".repeat(50001), "utf8") >= THRESHOLD_BYTES);
+  test("2. 19999 bytes < THRESHOLD", () => {
+    assert.ok(Buffer.byteLength("a".repeat(19999), "utf8") < THRESHOLD_BYTES);
   });
 
-  test("4. UTF-8 multibyte: 25000 four-byte characters reach the threshold", () => {
-    assert.ok(Buffer.byteLength("\u{1F680}".repeat(25000), "utf8") >= THRESHOLD_BYTES);
+  test("3. 20001 bytes >= THRESHOLD", () => {
+    assert.ok(Buffer.byteLength("a".repeat(20001), "utf8") >= THRESHOLD_BYTES);
+  });
+
+  test("4. UTF-8 multibyte: 5000 four-byte characters reach the threshold", () => {
+    assert.ok(Buffer.byteLength("\u{1F680}".repeat(5000), "utf8") >= THRESHOLD_BYTES);
   });
 
   test("5. storePayload returns URI with prefix", async () => {
@@ -70,7 +79,6 @@ describe("resources - THRESHOLD_BYTES + storePayload (tenant-isolated)", () => {
     const keyhash = hashApiKey(process.env.FOURA_API_KEY);
     const dataPath = path.join(process.env.FOURA_MCP_PAYLOADS_DIR, keyhash, `${uuid}.bin`);
     assert.ok(existsSync(dataPath), `expected ${dataPath} to exist`);
-    // And NOT in the bare PAYLOADS_DIR (pre-isolation layout).
     const oldPath = path.join(process.env.FOURA_MCP_PAYLOADS_DIR, `${uuid}.bin`);
     assert.ok(!existsSync(oldPath), `legacy flat path ${oldPath} should not exist`);
   });
@@ -87,7 +95,6 @@ describe("resources - THRESHOLD_BYTES + storePayload (tenant-isolated)", () => {
     assert.notEqual(hashA, hashB);
     assert.ok(existsSync(path.join(process.env.FOURA_MCP_PAYLOADS_DIR, hashA, `${uuidA}.bin`)));
     assert.ok(existsSync(path.join(process.env.FOURA_MCP_PAYLOADS_DIR, hashB, `${uuidB}.bin`)));
-    // Tenant A's payload must NOT appear under tenant B's namespace.
     assert.ok(!existsSync(path.join(process.env.FOURA_MCP_PAYLOADS_DIR, hashB, `${uuidA}.bin`)));
   });
 

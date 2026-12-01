@@ -300,7 +300,7 @@ const proxyInputShape = {
   offload_large: z
     .boolean()
     .optional()
-    .describe("Bodies of 100 KB or more come back as a resource_link by default; read offloaded_resource_uri with resources/read. true lowers the limit to 50 KB, false always inlines."),
+    .describe("Bodies of 40 KB or more come back as a resource_link by default; read offloaded_resource_uri with resources/read. true lowers the limit to 20 KB, false always inlines."),
 };
 
 export function registerProxyTool(server: McpServer): void {

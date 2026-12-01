@@ -127,7 +127,7 @@ export const singleOutputShape = {
   exitClass: z.enum(["standard", "premium"]).optional().describe("`premium` when a premium exit served this call, which happens when `proxy` replays one from foura_proxy or foura_auto."),
   credits: z.number().optional().describe("Credits this call spent. Reported on failures too: the work was done either way."),
   request_id: z.string().optional().describe("FourA's id for this call, for a support request."),
-  code: z.string().optional().describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work and do not fetch it any other way), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
+  code: z.string().optional().describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work; this server will not fetch it), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
 };
 
 export const singleRequestShape = {
@@ -181,7 +181,7 @@ export const singleRequestShape = {
   offload_large: z
     .boolean()
     .optional()
-    .describe("Bodies of 100 KB or more come back as a resource_link by default; read offloaded_resource_uri with resources/read. true lowers the limit to 50 KB, false always inlines."),
+    .describe("Bodies of 40 KB or more come back as a resource_link by default; read offloaded_resource_uri with resources/read. true lowers the limit to 20 KB, false always inlines."),
 };
 
 const singleInputShape = {

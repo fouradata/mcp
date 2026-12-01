@@ -43,7 +43,7 @@ Add this to `claude_desktop_config.json` (Settings -> Developer -> Edit Config):
 **Gotcha:** fully quit Claude Desktop (`Cmd+Q` on macOS) before editing the config. If it is
 still running, it overwrites your edits with its in-memory config on exit.
 
-A body of 100 KB or more comes back as a `resource_link` that Claude reads with `resources/read`.
+A body of 40 KB or more comes back as a `resource_link` that Claude reads with `resources/read`.
 Pass `offload_large: false` to always get it inline.
 
 ## What you get

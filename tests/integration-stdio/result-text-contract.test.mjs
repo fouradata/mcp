@@ -9,7 +9,7 @@ import { getResourceLink, getTextContent } from "../helpers/assertions.mjs";
 
 const SMALL = "<html><body>small page</body></html>";
 const LARGE = "y".repeat(150_000);
-const MEDIUM = "z".repeat(60_000);
+const MEDIUM = "z".repeat(30_000);
 
 const SERP_ANSWER = {
   status: 200,
@@ -112,7 +112,7 @@ describe("a large body goes behind a resource link unless the caller says otherw
     assert.equal(splitText(result).json.data, LARGE);
   });
 
-  test("60 KB stays inline by default and goes behind a link with offload_large true", async () => {
+  test("30 KB stays inline by default and goes behind a link with offload_large true", async () => {
     nextBody = MEDIUM;
     const plain = await client.callTool("foura_single", CALLS.foura_single);
     assert.equal(getResourceLink(plain), null);
@@ -131,3 +131,23 @@ describe("tool titles fit Claude's tool lists", () => {
     }
   });
 });
+
+describe("what Claude reads about the server", () => {
+  test("every tool asks Claude Code to keep results up to 100,000 characters inline; auto and serp load upfront", async () => {
+    for (const t of await client.listTools()) {
+      assert.equal(t._meta?.["anthropic/maxResultSizeChars"], 100000, `${t.name} has no result-size marker`);
+      assert.equal(t._meta?.["anthropic/alwaysLoad"] === true, t.name === "foura_auto" || t.name === "foura_serp", `${t.name} alwaysLoad`);
+    }
+  });
+
+  test("the server tells a client which tool to start with and what calls cost", async () => {
+    const resp = await client.send("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } });
+    const text = resp.result?.instructions ?? "";
+    assert.match(text, /start with foura_auto/);
+    assert.match(text, /foura_serp/);
+    assert.match(text, /credits/);
+    assert.ok(text.length <= 1000, `instructions are ${text.length} characters`);
+    assert.doesNotMatch(text, /[\u2013\u2014]/);
+  });
+});
+

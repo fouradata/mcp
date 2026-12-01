@@ -368,7 +368,7 @@ describe("a failed call says what it spent in the text a client shows", () => {
     const result = await client.callTool("foura_auto", { url: "https://1.1.1.1/" });
 
     assert.equal(result.isError, true);
-    assert.match(getTextContent(result), /could not deliver content \(status 403\): No attempt delivered validated content · 177cr · 39 attempts · request req-auto-1$/);
+    assert.match(getTextContent(result), /could not deliver content \(status 403\): No attempt delivered validated content · 177cr · 39 attempts · request req-auto-1$/m);
     assert.equal(result.structuredContent.credits, 177);
   });
 
@@ -376,7 +376,7 @@ describe("a failed call says what it spent in the text a client shows", () => {
     enqueue({ status: 0, error: "Budget exhausted", attempts: 1, meta: { attempts: 1, credits: 4 } });
     const result = await client.callTool("foura_auto", { url: "https://1.1.1.1/" });
 
-    assert.match(getTextContent(result), /Budget exhausted · 4cr · 1 attempt$/);
+    assert.match(getTextContent(result), /Budget exhausted · 4cr · 1 attempt$/m);
   });
 
   test("foura_proxy counts the attempts of its report", async () => {
@@ -386,31 +386,32 @@ describe("a failed call says what it spent in the text a client shows", () => {
     );
     const result = await client.callTool("foura_proxy", { request: target });
 
-    assert.match(getTextContent(result), /all attempts failed: Download maxTry limit reached · 30cr · 25 attempts · request req-proxy-1$/);
+    assert.match(getTextContent(result), /all attempts failed: Download maxTry limit reached · 30cr · 25 attempts · request req-proxy-1$/m);
   });
 
   test("foura_single and foura_browser name credits and the request id", async () => {
     enqueue({ error: "Download failed", status: 0 }, { headers: { "x-foura-credits": "5", "x-foura-request-id": "req-single-3" } });
     const single = await client.callTool("foura_single", { ...target });
-    assert.match(getTextContent(single), /upstream failure \(status 0\): Download failed · 5cr · request req-single-3$/);
+    assert.match(getTextContent(single), /upstream failure \(status 0\): Download failed · 5cr · request req-single-3$/m);
 
     enqueue({ error: "Navigation timeout", status: 0 }, { headers: { "x-foura-credits": "3", "x-foura-request-id": "req-browser-1" } });
     const browser = await client.callTool("foura_browser", { url: "https://1.1.1.1/" });
-    assert.match(getTextContent(browser), /page failure \(status 0\): Navigation timeout · 3cr · request req-browser-1$/);
+    assert.match(getTextContent(browser), /page failure \(status 0\): Navigation timeout · 3cr · request req-browser-1$/m);
   });
 
   test("a transport error carries the spend too", async () => {
     enqueue({ error: "Bad gateway" }, { status: 502, headers: { "x-foura-credits": "4", "x-foura-request-id": "req-auto-2" } });
     const result = await client.callTool("foura_auto", { url: "https://1.1.1.1/" });
 
-    assert.match(getTextContent(result), /FourA auto error 502: Bad gateway · 4cr · request req-auto-2$/);
+    assert.match(getTextContent(result), /FourA auto error 502: Bad gateway · 4cr · request req-auto-2$/m);
+    assert.match(getTextContent(result), /\nCode: upstream_error\. Temporary: retry with backoff\.$/);
   });
 
   test("a failure without the headers keeps its old text exactly", async () => {
     enqueue({ error: "Download failed", status: 0 });
     const result = await client.callTool("foura_single", { ...target });
 
-    assert.equal(getTextContent(result), "FourA single - upstream failure (status 0): Download failed");
+    assert.equal(getTextContent(result), `FourA single - upstream failure (status 0): Download failed\nCode: ${result.structuredContent.code}.`);
   });
 });
 
