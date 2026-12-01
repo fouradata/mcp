@@ -7,7 +7,7 @@ import { looksLikeJwt, oauthConfigFromEnv, oauthResolver, protectedResourceMetad
 import { LANDING_REDIRECT, LLMS_TXT } from "./landing.js";
 
 const PORT = Number(process.env.PORT ?? 3076);
-const SERVER_VERSION = "0.11.1";
+const SERVER_VERSION = "0.12.0";
 
 function parseList(env: string | undefined, defaults: string[]): string[] {
   const raw = (env ?? "").trim();
