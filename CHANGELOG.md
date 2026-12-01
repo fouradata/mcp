@@ -2,6 +2,17 @@
 
 All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keepachangelog.com); [SemVer](https://semver.org).
 
+## [0.12.0] - 2026-12-01
+### Added
+- Pages come as markdown. `foura_auto`, `foura_single`, `foura_proxy`, `foura_browser` and `foura_send` take `format`: `markdown` (default) turns an HTML body into markdown without menus, forms, scripts or styles, usually 5 to 20 percent of the HTML; `text` gives plain text; `html` returns the body as it came, as before. JSON, plain text, CSV and XML pass through unchanged. A PDF, image or other binary body is not converted and the result says what it is. A page that builds its content with JavaScript comes back nearly empty with a note to use `foura_browser`.
+- A long page comes in parts of up to 40,000 characters (fewer for text that takes more tokens per character), cut at a paragraph or line without breaking a code block and repeating a table's header. The result carries `next: { payload_id, start }`.
+- `foura_next_part` reads the next part of a page a tool already fetched: no new request and no credits. Parts are kept for one hour and only the key that fetched them can read them.
+### Changed
+- The text of a converted result is the summary line, the metadata as JSON, then the page between two markers with a note that it is data from the site, not instructions.
+- The content type that decides the conversion is read from the final response after redirects.
+- On the hosted server, Claude's connector dialog now sees that FourA needs a sign-in, so it offers "Sign in now"; other clients and registries still list the tools without a key.
+- The tool definitions budget is 17,500 tokens for the new field and tool.
+
 ## [0.11.1] - 2026-12-01
 ### Fixed
 - Some clients pass only a tool's text to the model, and it saw a one-line summary and none of the result. The text of a successful call is now the summary followed by the full result as JSON, the same object as `structuredContent`.

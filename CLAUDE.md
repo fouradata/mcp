@@ -43,12 +43,12 @@ Add this to `claude_desktop_config.json` (Settings -> Developer -> Edit Config):
 **Gotcha:** fully quit Claude Desktop (`Cmd+Q` on macOS) before editing the config. If it is
 still running, it overwrites your edits with its in-memory config on exit.
 
-In claude.ai and Claude Code a body of 40 KB or more comes back as a `resource_link` that Claude reads with `resources/read`.
+Pages come as markdown by default; a long one comes in parts of up to 40,000 characters, and `foura_next_part` reads the next part at no cost. With `format: "html"`, claude.ai and Claude Code get a body of 40 KB or more as a `resource_link` that Claude reads with `resources/read`.
 Pass `offload_large: false` to always get it inline.
 
 ## What you get
 
-Six tools (`foura_auto`, `foura_single`, `foura_proxy`, `foura_browser`, `foura_serp`, `foura_send`) and six
+Seven tools (`foura_auto`, `foura_single`, `foura_proxy`, `foura_browser`, `foura_serp`, `foura_send`, `foura_next_part`) and six
 prompts under `/prompts`. The five that read are read-only, so Claude clients that auto-approve trusted
 read-only tools call them without a per-request confirmation prompt; `foura_send`, which sends data, asks
 first. Start with `foura_auto` - give it a URL and

@@ -5,18 +5,8 @@ import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
 import { storePayload, shouldOffload } from "../resources.js";
+import { FORMATS, FORMAT_DESCRIPTION, lastContentType, readableOutputShape, readableResult, type Format } from "../readable.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
-
-function extractContentTypeFromObject(headers: unknown): string | null {
-  if (!headers || typeof headers !== "object") return null;
-  for (const [k, v] of Object.entries(headers as Record<string, unknown>)) {
-    if (k.toLowerCase() === "content-type") {
-      const value = Array.isArray(v) ? v[0] : v;
-      if (typeof value === "string") return value.split(";")[0]?.trim() ?? null;
-    }
-  }
-  return null;
-}
 
 function deriveCode(status: number, envelope: Record<string, unknown>): string {
   if (status === 400) return "bad_request";
@@ -102,6 +92,7 @@ const CdpCookieSchema = z
   .catchall(z.unknown());
 
 const browserOutputShape = {
+  ...readableOutputShape,
   status: z.number().int().optional().describe("HTTP status code from the target page. `0` indicates the navigation failed before any HTTP response (DNS / connection refused / timeout) - check the `error` field for the underlying reason."),
   headers: z
     .record(z.string(), z.unknown())
@@ -169,6 +160,7 @@ const browserInputShape = {
     .boolean()
     .optional()
     .describe("Handle supported anti-bot or captcha challenges during navigation. Default true. Set false to return the page exactly as it loads, including any challenge page."),
+  format: z.enum(FORMATS).optional().describe(FORMAT_DESCRIPTION),
   offload_large: z
     .boolean()
     .optional()
@@ -215,14 +207,14 @@ export function registerBrowserTool(server: McpServer): void {
         throw e;
       }
 
-      const { offload_large, ...upstreamBody } = input;
+      const { offload_large, format, ...upstreamBody } = input;
 
       const res = await request(BROWSER_API_URL, {
         method: "POST",
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.11.1 (browser)",
+          "User-Agent": "foura-mcp/0.12.0 (browser)",
         },
         body: JSON.stringify(upstreamBody),
       });
@@ -310,11 +302,23 @@ export function registerBrowserTool(server: McpServer): void {
 
       const statusLabel = parsedObj.status ?? "?";
 
+      const readable = await readableResult({
+        body: bodyStr,
+        headers: parsedObj.headers,
+        url: input.url,
+        format: format as Format | undefined,
+        offload: offload_large,
+        envelope: { ...upstreamMeta, ...(parsedObj as Record<string, unknown>) },
+        bodyField: "body",
+        label: `${statusLabel} OK · rendered`,
+      });
+      if (readable) return readable;
+
       const offload = bodyStr
         && shouldOffload(offload_large, Buffer.byteLength(bodyStr, "utf8"));
 
       if (offload && bodyStr) {
-        const ct = extractContentTypeFromObject(parsedObj.headers) ?? "text/html";
+        const ct = lastContentType(parsedObj.headers) ?? "text/html";
         const stored = await storePayload(bodyStr, ct, "rendered-page.html");
         const sizeKb = (stored.size / 1024).toFixed(1);
         return {

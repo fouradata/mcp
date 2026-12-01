@@ -1,7 +1,7 @@
 {
   "name": "@fouradata/mcp",
   "mcpName": "ai.foura/mcp",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "description": "Web access for AI agents - smart HTTP, rotating proxy, and full-browser tools plus six ready-made workflows.",
   "type": "module",
   "main": "dist/server.js",
@@ -39,10 +39,12 @@
     "test:integration:http:local": "node --test --test-concurrency=1 --test-reporter=spec tests/integration-http/audit-hardening.test.mjs tests/integration-http/oauth.test.mjs"
   },
   "dependencies": {
+    "@mdream/js": "2.2.1",
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.4.0",
     "express": "^5.2.1",
     "jose": "^6.2.18",
+    "mdream": "2.2.1",
     "undici": "^8.9.0",
     "zod": "^4.4.3"
   },

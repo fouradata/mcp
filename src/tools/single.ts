@@ -5,23 +5,8 @@ import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
 import { storePayload, shouldOffload } from "../resources.js";
+import { FORMATS, FORMAT_DESCRIPTION, lastContentType, readableOutputShape, readableResult, type Format } from "../readable.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
-
-function extractContentType(headers: unknown): string | null {
-  if (!Array.isArray(headers)) return null;
-  for (const h of headers) {
-    if (h && typeof h === "object") {
-      const entries = Object.entries(h as Record<string, unknown>);
-      for (const [k, v] of entries) {
-        if (k.toLowerCase() === "content-type") {
-          const value = Array.isArray(v) ? v[0] : v;
-          if (typeof value === "string") return value.split(";")[0]?.trim() ?? null;
-        }
-      }
-    }
-  }
-  return null;
-}
 
 function deriveCode(status: number, envelope: Record<string, unknown>): string {
   if (status === 400) return "bad_request";
@@ -97,6 +82,7 @@ const DefenseSchema = z
   .describe("Present when the target ran a bot check. When solved is false the body may be a challenge page: retry with a different browser, os, or version, or move to foura_proxy or foura_browser.");
 
 export const singleOutputShape = {
+  ...readableOutputShape,
   status: z.number().int().optional().describe("HTTP status code from the target. `0` indicates the request failed before any HTTP response (DNS failure, connection refused, timeout) - check the `error` field for the underlying reason."),
   headers: z
     .union([z.array(ResponseHeadersSchema), z.string(), z.record(z.string(), z.unknown())])
@@ -178,6 +164,7 @@ export const singleRequestShape = {
   tryJsonData: z.boolean().optional().describe("If true, attempt JSON.parse on the response body. On success, `data` is the parsed value (typically object or array). On parse failure, `data` silently stays as the original string - no error, no warning. Set false (or omit) when you need to detect parse failures explicitly."),
   returnBuffer: z.boolean().optional().describe("Return raw bytes as a serialized Buffer JSON shape (`{type:\"Buffer\", data:[byte, ...]}`, bytes 0-255) instead of decoded string. Use for binary responses (images, protobuf). Reconstruct: `Buffer.from(data.data)` in Node, `new Uint8Array(data.data)` elsewhere."),
   validate: SingleValidateSchema,
+  format: z.enum(FORMATS).optional().describe(FORMAT_DESCRIPTION),
   offload_large: z
     .boolean()
     .optional()
@@ -238,7 +225,7 @@ export async function guardHandler(
 export async function singleRequest(
   label: "single" | "send",
   userAgent: string,
-  input: { url: string; offload_large?: boolean } & Record<string, unknown>,
+  input: { url: string; offload_large?: boolean; format?: Format } & Record<string, unknown>,
 ) {
   try {
     await assertPublicTarget(input.url);
@@ -253,7 +240,7 @@ export async function singleRequest(
     throw e;
   }
 
-  const { offload_large, ...upstreamBody } = input;
+  const { offload_large, format, ...upstreamBody } = input;
 
   const res = await request(SINGLE_API_URL, {
     method: "POST",
@@ -342,11 +329,23 @@ export async function singleRequest(
     ? `${parsedObj.total_time}s`
     : "-";
 
+  const readable = await readableResult({
+    body: bodyStr,
+    headers: parsedObj.headers,
+    url: input.url,
+    format,
+    offload: offload_large,
+    envelope: { ...upstreamMeta, ...(parsedObj as Record<string, unknown>) },
+    bodyField: "data",
+    label: `${statusLabel} OK · ${timeLabel}`,
+  });
+  if (readable) return readable;
+
   const offload = bodyStr
     && shouldOffload(offload_large, Buffer.byteLength(bodyStr, "utf8"));
 
   if (offload && bodyStr) {
-    const ct = extractContentType(parsedObj.headers) ?? "text/plain";
+    const ct = lastContentType(parsedObj.headers) ?? "text/plain";
     const stored = await storePayload(bodyStr, ct, "response-body");
     const sizeKb = (stored.size / 1024).toFixed(1);
     return {
@@ -397,7 +396,7 @@ export function registerSingleTool(server: McpServer): void {
       },
     },
     async (input) => guardHandler("single", z.object(singleOutputShape), () =>
-      singleRequest("single", "foura-mcp/0.11.1 (single)", { ...input, method: input.method ?? "GET" }),
+      singleRequest("single", "foura-mcp/0.12.0 (single)", { ...input, method: input.method ?? "GET" }),
     ),
   );
 }
