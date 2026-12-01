@@ -97,6 +97,7 @@ export const singleOutputShape = {
     .optional()
     .describe("Wall-clock request duration in seconds. Number when present; string in some variants; null when the request never started."),
   defense: DefenseSchema,
+  proxy: z.string().optional().describe("The exit the request used, when one was given."),
   offloaded_resource_uri: z.string().optional().describe("foura-mcp://payload/<uuid>. Pass this URI to resources/read to retrieve the offloaded body."),
   size_bytes: z.number().int().optional().describe("Total offloaded body size in bytes"),
   error: z.string().optional().describe("Human-readable error message"),

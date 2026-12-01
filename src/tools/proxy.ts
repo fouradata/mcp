@@ -207,6 +207,7 @@ const proxyOutputShape = {
       "foura_single.proxy or foura_browser.proxy to reuse that exit, or to " +
       "foura_proxy.ignoreProxies to skip it on future rotations.",
     ),
+  proxyId: z.number().optional().describe("Numeric id of the same exit."),
   exitCountry: z
     .string()
     .regex(/^[A-Z]{2}$/)
