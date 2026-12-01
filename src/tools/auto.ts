@@ -5,23 +5,8 @@ import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
 import { storePayload, shouldOffload } from "../resources.js";
+import { FORMATS, FORMAT_DESCRIPTION, lastContentType, readableOutputShape, readableResult, type Format } from "../readable.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
-
-function extractContentType(headers: unknown): string | null {
-  if (!Array.isArray(headers)) return null;
-  for (const h of headers) {
-    if (h && typeof h === "object") {
-      const entries = Object.entries(h as Record<string, unknown>);
-      for (const [k, v] of entries) {
-        if (k.toLowerCase() === "content-type") {
-          const value = Array.isArray(v) ? v[0] : v;
-          if (typeof value === "string") return value.split(";")[0]?.trim() ?? null;
-        }
-      }
-    }
-  }
-  return null;
-}
 
 function deriveCode(status: number, envelope: Record<string, unknown>): string {
   if (status === 400) return "bad_request";
@@ -106,6 +91,7 @@ const AutoSessionSchema = z
   .catchall(z.unknown());
 
 const autoOutputShape = {
+  ...readableOutputShape,
   status: z
     .number()
     .int()
@@ -188,6 +174,7 @@ const autoInputShape = {
     .enum(["standard", "premium"])
     .optional()
     .describe("Exit class the call may use, as on foura_proxy. premium lets auto escalate to a premium exit once the standard pool cannot reach the page; it needs a plan with premium exits, and the result's exitClass says which class delivered. standard never escalates; omit for no preference."),
+  format: z.enum(FORMATS).optional().describe(FORMAT_DESCRIPTION),
   offload_large: z
     .boolean()
     .optional()
@@ -278,7 +265,7 @@ export function registerAutoTool(server: McpServer): void {
         throw e;
       }
 
-      const { offload_large, ...rest } = input;
+      const { offload_large, format, ...rest } = input;
       const upstreamBody = { ...rest, method: rest.method ?? "GET" };
 
       const res = await request(AUTO_API_URL, {
@@ -378,11 +365,23 @@ export function registerAutoTool(server: McpServer): void {
       const rungLabel = meta.rung ? ` · ${meta.rung}` : "";
       const creditLabel = typeof meta.credits === "number" ? ` · ${meta.credits}cr` : "";
 
+      const readable = await readableResult({
+        body: bodyStr,
+        headers: parsedObj.headers,
+        url: input.url,
+        format: format as Format | undefined,
+        offload: offload_large,
+        envelope: { ...upstreamMeta, ...(parsedObj as Record<string, unknown>) },
+        bodyField: "data",
+        label: `${statusLabel} OK${rungLabel}${creditLabel}`,
+      });
+      if (readable) return readable;
+
       const offload = bodyStr
         && shouldOffload(offload_large, Buffer.byteLength(bodyStr, "utf8"));
 
       if (offload && bodyStr) {
-        const ct = extractContentType(parsedObj.headers) ?? "text/plain";
+        const ct = lastContentType(parsedObj.headers) ?? "text/plain";
         const stored = await storePayload(bodyStr, ct, "response-body");
         const sizeKb = (stored.size / 1024).toFixed(1);
         return {

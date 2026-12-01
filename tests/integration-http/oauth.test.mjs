@@ -220,3 +220,40 @@ describe("a node that cannot reach the key door (the standby during a failover)"
     assert.deepEqual(upstreamKeys, ["pk_test_standby"]);
   });
 });
+
+describe("Claude's add-connector check sees that FourA needs a sign-in", () => {
+  function legacyInit(base, ip, bearer) {
+    const headers = { "Content-Type": CT, Accept: ACCEPT, "MCP-Protocol-Version": "2025-06-18", "X-Real-IP": ip };
+    if (bearer) headers.Authorization = `Bearer ${bearer}`;
+    return request(`${base}/mcp`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "probe", version: "0" } } }),
+    });
+  }
+
+  test("an unauthenticated request from Anthropic's egress range gets 401 with the metadata, so Claude offers Sign in now", async () => {
+    const res = await legacyInit(mcp.url, "160.79.106.164");
+    await res.body.dump();
+    assert.equal(res.statusCode, 401);
+    assert.match(String(res.headers["www-authenticate"]), /resource_metadata=/);
+  });
+
+  test("everyone else keeps keyless discovery", async () => {
+    const res = await legacyInit(mcp.url, "203.0.113.9");
+    await res.body.dump();
+    assert.equal(res.statusCode, 200);
+  });
+
+  test("Anthropic's range with a key or token is served", async () => {
+    const res = await legacyInit(mcp.url, "160.79.111.250", "pk_live_test_key_from_claude");
+    await res.body.dump();
+    assert.equal(res.statusCode, 200);
+  });
+
+  test("nothing changes on a server without OAuth", async () => {
+    const res = await legacyInit(plain.url, "160.79.106.164");
+    await res.body.dump();
+    assert.equal(res.statusCode, 200);
+  });
+});

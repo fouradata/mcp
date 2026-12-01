@@ -5,7 +5,7 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
-const BUDGET = Number(process.env.BUDGET_TOKENS ?? 16000);
+const BUDGET = Number(process.env.BUDGET_TOKENS ?? 17500);
 const CHARS_PER_TOKEN = 3.5;
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

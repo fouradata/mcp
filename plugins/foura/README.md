@@ -4,7 +4,7 @@ Live web data for Claude: read any public web page through smart HTTP, rotating 
 the API a JavaScript page calls, and search Google, signed in with your FourA account.
 
 The plugin connects Claude to the hosted FourA MCP server at `https://mcp.foura.ai/mcp` and adds a skill that tells
-Claude which of the six tools to use for each kind of task.
+Claude which of the seven tools to use for each kind of task.
 
 ## Install
 

@@ -5,6 +5,7 @@ import { registerBrowserTool } from "./tools/browser.js";
 import { registerAutoTool } from "./tools/auto.js";
 import { registerSerpTool } from "./tools/serp.js";
 import { registerSendTool } from "./tools/send.js";
+import { registerNextPartTool } from "./tools/next-part.js";
 import { canSendData, isOAuthRequest } from "./auth.js";
 import { registerResourceHandler } from "./resources.js";
 import { registerPrompts } from "./prompts.js";
@@ -12,7 +13,8 @@ import { claudeReadyTools } from "./result.js";
 
 const INSTRUCTIONS =
   "FourA reads the live web. For a URL, start with foura_auto: it picks plain HTTP, rotating proxies or a full browser " +
-  "and reports what it spent. Without a URL, search Google with foura_serp. Use foura_single, foura_proxy or " +
+  "and reports what it spent; pages come as markdown, and a long one in parts you continue with foura_next_part at " +
+  "no cost. Without a URL, search Google with foura_serp. Use foura_single, foura_proxy or " +
   "foura_browser when the user asks for that method or foura_auto's report points to it. foura_send is the only tool " +
   "that changes something on a site (POST, PUT, PATCH, DELETE): use it only when the user asks to submit or change " +
   "data. Every call spends the user's FourA credits or searches, failed calls included, so do not repeat the same work " +
@@ -55,6 +57,7 @@ export function createServer(): McpServer {
   registerAutoTool(server);
   registerSerpTool(server);
   if (canSendData()) registerSendTool(server);
+  registerNextPartTool(server);
   registerResourceHandler(server);
   registerPrompts(server);
 

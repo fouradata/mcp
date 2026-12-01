@@ -84,6 +84,20 @@ export async function storePayload(
   };
 }
 
+export async function readPayloadText(uuid: string): Promise<{ text: string; mimeType: string } | null> {
+  if (!SAFE_UUID.test(uuid)) return null;
+  const keyhash = hashApiKey(getApiKey());
+  if (!SAFE_KEYHASH.test(keyhash)) return null;
+  const dir = path.join(PAYLOADS_DIR, keyhash);
+  try {
+    const meta = JSON.parse(await readFile(path.join(dir, `${uuid}.meta.json`), "utf8")) as PayloadMeta;
+    if (meta.keyhash !== keyhash || meta.binary) return null;
+    return { text: (await readFile(path.join(dir, `${uuid}.bin`))).toString("utf8"), mimeType: meta.mimeType };
+  } catch {
+    return null;
+  }
+}
+
 export function registerResourceHandler(server: McpServer): void {
   server.registerResource(
     "payload",
@@ -91,7 +105,7 @@ export function registerResourceHandler(server: McpServer): void {
     {
       title: "Cached foura-mcp response payload",
       description:
-        "A large response body (>=50KB) returned by an earlier foura-mcp tool call, " +
+        "A large response body returned by an earlier foura-mcp tool call, " +
         "available for follow-up reads instead of inlined into context. " +
         "Only the API key that created the resource can read it.",
     },

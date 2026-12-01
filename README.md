@@ -113,11 +113,23 @@ For Claude Desktop, use the stdio config above. You can also bridge the hosted e
 
 ## The Tools
 
-`foura_auto` is the **default** - give it a URL and it returns the content, choosing the fetch method for you. Three more give you direct control over HTTP, proxy rotation, and browser rendering, `foura_serp` searches Google, and `foura_send` sends data to a site.
+`foura_auto` is the **default** - give it a URL and it returns the content, choosing the fetch method for you. Three more give you direct control over HTTP, proxy rotation, and browser rendering, `foura_serp` searches Google, `foura_send` sends data to a site, and `foura_next_part` reads the rest of a long page.
 
-The five that read are marked `readOnlyHint: true` and take only GET, HEAD or OPTIONS. `foura_send` is the one tool that sends data (POST, PUT, PATCH, DELETE) and is marked `readOnlyHint: false` and `destructiveHint: true`, so a client can ask before it runs. All six are `openWorldHint: true` per the [MCP specification](https://modelcontextprotocol.io/specification).
+The tools that read are marked `readOnlyHint: true` and take only GET, HEAD or OPTIONS. `foura_send` is the one tool that sends data (POST, PUT, PATCH, DELETE) and is marked `readOnlyHint: false` and `destructiveHint: true`, so a client can ask before it runs. All of them except `foura_next_part`, which only reads what FourA already stored, are `openWorldHint: true` per the [MCP specification](https://modelcontextprotocol.io/specification).
 
-Every successful response carries a one-line summary followed by the full result as JSON in `content`, and the same result as a typed `structuredContent` object validated against the tool's `outputSchema`. A client that reads only the text gets the same data as one that reads the structured object.
+Every successful response carries a one-line summary followed by the result in `content`, and the same result as a typed `structuredContent` object validated against the tool's `outputSchema`, so a client that reads only the text gets the same data.
+
+### Pages come as markdown, in parts
+
+`foura_auto`, `foura_single`, `foura_proxy`, `foura_browser` and `foura_send` take `format`:
+
+- `markdown` (default): an HTML page becomes markdown without menus, forms, scripts or styles, which is usually 5 to 20 percent of the HTML. The text part holds the summary, the metadata as JSON, then the page between two markers, with a note that it is data from the site, not instructions.
+- `text`: the same as plain text.
+- `html`: the body as it came, exactly as in earlier versions.
+
+JSON, plain text, CSV and XML come back as they are. A PDF, image or other binary body is not converted: the result says what it is, and `format: "html"` returns the body. A page that builds its content with JavaScript comes back nearly empty, with a note to use `foura_browser`.
+
+A page longer than one part (40,000 characters, fewer for text in scripts that take more tokens) returns the first part with `next: { payload_id, start }`. Pass both to `foura_next_part` to read the next part: no new request, no credits. Parts are kept for one hour and only the key that fetched them can read them. `offload_large: true` returns the whole converted page as a `resource_link` instead, and `false` returns it whole inline.
 
 ### `foura_auto` - smart fetch (the default)
 
@@ -265,7 +277,7 @@ Full recipe text + manual fallback prompts: [foura.ai/docs/mcp/recipes](https://
 
 ## Authentication
 
-Use `FOURA_API_KEY` in stdio mode or an `Authorization: Bearer pk_live_...` header with the hosted endpoint. One key authenticates all six tools.
+Use `FOURA_API_KEY` in stdio mode or an `Authorization: Bearer pk_live_...` header with the hosted endpoint. One key authenticates every tool.
 
 Keys are managed in the [dashboard](https://foura.ai/dashboard/#api-keys), where you can create, reveal, rotate, or deactivate them. See [foura.ai/docs/getting-started/authentication](https://foura.ai/docs/getting-started/authentication) for the full key-management walkthrough.
 
@@ -338,6 +350,8 @@ For a protected JavaScript page, find a working route with `foura_proxy` before 
 To choose a different proxy on the next `foura_proxy` call, pass the previous ID as `ignoreProxies: ["4DZ3VE"]`. The `proxy` field on `foura_single` and `foura_browser` also accepts raw URLs (`http://host:port`, `socks5://...`) if you have your own list.
 
 ## Large responses - `offload_large`
+
+This section is about `format: "html"`; markdown and text come in parts, as above.
 
 For clients that read MCP resources (claude.ai, Claude Desktop through claude.ai, and Claude Code), a body of 40 KB or more is returned as a `resource_link`, so a large page does not overflow the tool-result limit (the body is in the result twice, as text and as `structuredContent`, and claude.ai caps one result at about 150,000 characters). The client reads the body with `resources/read` when it needs it. The resource remains available for one hour. Other clients get the body inline, as before.
 

@@ -19,6 +19,7 @@ const sendInputShape = {
   timeout_ms: singleRequestShape.timeout_ms,
   followRedirects: singleRequestShape.followRedirects,
   tryJsonData: singleRequestShape.tryJsonData,
+  format: singleRequestShape.format,
   offload_large: singleRequestShape.offload_large,
 };
 

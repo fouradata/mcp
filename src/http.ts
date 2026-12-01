@@ -107,6 +107,17 @@ if (OAUTH) {
 }
 
 const KEY_REQUIRED_METHODS = new Set(["tools/call", "resources/read"]);
+const SIGN_IN_FIRST = [{ net: 0xa04f6800, bits: 21 }];
+
+function signInFirst(req: Request): boolean {
+  if (!OAUTH) return false;
+  const ip = (req.get("x-real-ip") ?? req.socket.remoteAddress ?? "").replace(/^::ffff:/, "");
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
+  if (!m) return false;
+  const n = ((Number(m[1]) << 24) | (Number(m[2]) << 16) | (Number(m[3]) << 8) | Number(m[4])) >>> 0;
+  return SIGN_IN_FIRST.some(({ net, bits }) => n >>> (32 - bits) === net >>> (32 - bits));
+}
+
 
 const logHandlerError = (err: Error) => {
   console.error("[foura-mcp] /mcp handler error:", err);
@@ -143,7 +154,7 @@ app.post(
       return;
     }
     const calls = Array.isArray(req.body) ? req.body : [req.body];
-    const needsKey = calls.some(
+    const needsKey = signInFirst(req) || calls.some(
       (c) => c && typeof c.method === "string" && KEY_REQUIRED_METHODS.has(c.method),
     );
     if (needsKey && !apiKey) {

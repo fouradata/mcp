@@ -6,11 +6,13 @@ deciding whether and how to use this server, read this.
 ## What this server does
 
 Fetches arbitrary **public** web pages for you: static pages, JSON APIs, JavaScript-rendered
-SPAs, and anti-bot-protected targets. It wraps the FourA web scraping API. Five tools only
-read (`readOnlyHint: true`, GET, HEAD or OPTIONS); `foura_send` sends data and is marked `readOnlyHint: false`
-and `destructiveHint: true`. Every tool reaches the open web (`openWorldHint: true`).
+SPAs, and anti-bot-protected targets. It wraps the FourA web scraping API. The tools that fetch
+read only (`readOnlyHint: true`, GET, HEAD or OPTIONS); `foura_send` sends data and is marked `readOnlyHint: false`
+and `destructiveHint: true`. Pages come as markdown by default (`format`: markdown, text or html); a long
+page comes in parts of up to 40,000 characters, and `foura_next_part` reads the next part from what FourA
+already stored, at no cost.
 
-## Tools (six)
+## Tools (seven)
 
 - **`foura_auto`** - the default. Give it a `url`; it returns the content and picks the fetch
   method for you. Use this first unless you need explicit control. Optional
@@ -32,6 +34,9 @@ and `destructiveHint: true`. Every tool reaches the open web (`openWorldHint: tr
 - **`foura_send`** - sends data: POST, PUT, PATCH or DELETE with a body (form posts, JSON APIs,
   updates, deletes). One exit, no rotation and no fallback ladder; repeated once only when the site
   refuses with 401, 403 or 429 and sets cookies. The read tools take GET, HEAD or OPTIONS only.
+- **`foura_next_part`** - the next part of a long page another tool already fetched: pass the
+  `next.payload_id` and `next.start` of the previous result. No new request, no credits; parts are
+  kept for one hour.
 
 The primitives compose: `foura_proxy` returns a base36 proxy ID; pass it into
 `foura_single.proxy` or `foura_browser.proxy` to reuse the same exit.

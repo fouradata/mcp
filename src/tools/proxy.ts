@@ -5,23 +5,8 @@ import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
 import { storePayload, shouldOffload } from "../resources.js";
+import { FORMATS, FORMAT_DESCRIPTION, lastContentType, readableOutputShape, readableResult, type Format } from "../readable.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
-
-function extractContentType(headers: unknown): string | null {
-  if (!Array.isArray(headers)) return null;
-  for (const h of headers) {
-    if (h && typeof h === "object") {
-      const entries = Object.entries(h as Record<string, unknown>);
-      for (const [k, v] of entries) {
-        if (k.toLowerCase() === "content-type") {
-          const value = Array.isArray(v) ? v[0] : v;
-          if (typeof value === "string") return value.split(";")[0]?.trim() ?? null;
-        }
-      }
-    }
-  }
-  return null;
-}
 
 function deriveCode(status: number, envelope: Record<string, unknown>): string {
   if (status === 400) return "bad_request";
@@ -202,6 +187,7 @@ const AttemptReportSchema = z
   .describe("Why a failed rotation ran out of tries. Read `summary` first. Counts over `total` attempts: noResponse (the exit never answered), defense (a bot check was recognised, named in `vendors`), contentRejected (HTTP 200, no bot check, rejected only by your validate.data), statusRejected (rejected by your validate.status), other. `profilesTried` lists the browsers sent, `default` meaning the request went out as written. High contentRejected means the pages arrived and your own rule threw them away: fetch once with foura_single and no validate, then rewrite it.");
 
 const proxyOutputShape = {
+  ...readableOutputShape,
   status: z.number().int().optional().describe("HTTP status code from the target (from the succeeding proxy attempt). `0` indicates every attempt failed before any HTTP response (DNS / connection refused / timeout) - check the `error` field for the underlying reason."),
   headers: z
     .union([z.array(ProxyResponseHeadersSchema), z.string(), z.record(z.string(), z.unknown())])
@@ -297,6 +283,7 @@ const proxyInputShape = {
     .enum(["standard", "premium"])
     .optional()
     .describe("Allow escalation to a premium exit for a target the standard pool cannot deliver. An allowance, not an instruction: the pool still races and usually wins, and the response reports which class served. `standard` forbids escalation. Without premium exits in the plan the call is refused with code plan_limit_premium."),
+  format: z.enum(FORMATS).optional().describe(FORMAT_DESCRIPTION),
   offload_large: z
     .boolean()
     .optional()
@@ -346,7 +333,7 @@ export function registerProxyTool(server: McpServer): void {
         throw e;
       }
 
-      const { offload_large, ...rest } = input;
+      const { offload_large, format, ...rest } = input;
       const upstreamBody = { ...rest, request: { ...rest.request, method: rest.request.method ?? "GET" } };
 
       const res = await request(PROXY_API_URL, {
@@ -452,11 +439,23 @@ export function registerProxyTool(server: McpServer): void {
       const countryLabel = parsedObj.exitCountry ? ` · exit ${parsedObj.exitCountry}` : "";
       const classLabel = parsedObj.exitClass === "premium" ? " · premium" : "";
 
+      const readable = await readableResult({
+        body: bodyStr,
+        headers: parsedObj.headers,
+        url: input.request.url,
+        format: format as Format | undefined,
+        offload: offload_large,
+        envelope: { ...upstreamMeta, ...(parsedObj as Record<string, unknown>) },
+        bodyField: "data",
+        label: `${statusLabel} OK${proxyLabel}${countryLabel}${classLabel}`,
+      });
+      if (readable) return readable;
+
       const offload = bodyStr
         && shouldOffload(offload_large, Buffer.byteLength(bodyStr, "utf8"));
 
       if (offload && bodyStr) {
-        const ct = extractContentType(parsedObj.headers) ?? "text/plain";
+        const ct = lastContentType(parsedObj.headers) ?? "text/plain";
         const stored = await storePayload(bodyStr, ct, "response-body");
         const sizeKb = (stored.size / 1024).toFixed(1);
         return {
