@@ -11,7 +11,8 @@ description: Read a public web page, follow the API a page calls, or search Goog
 
 - **You have a URL and want its content:** `foura_auto`. It tries a direct request, then rotating proxies, then a
   browser, only as far as the page needs. Put text that only the real page contains in `validate.data.accept`, so a
-  challenge page or an empty shell comes back as a failure instead of as content.
+  challenge page or an empty shell comes back as a failure instead of as content. It is matched against the raw HTML,
+  not the markdown you read, where words that look adjacent are often in separate tags: give one distinctive word, not a phrase.
 - **You have no URL yet:** `foura_serp`. Search Google with `q`, and set `country`, `language` and `freshness` when
   they matter. Then read the best result with `foura_auto`. Do not fetch a google.com results page with another tool.
 - **A plain page or a JSON API, with your own headers:** `foura_single`.

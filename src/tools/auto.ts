@@ -53,8 +53,8 @@ const AutoValidateSchema = z
       .describe("Header validation: pass when an accepted header matches, fail when a blocklisted header matches."),
     data: z
       .object({
-        accept: z.array(z.string()).optional().describe("Case-sensitive substrings the final body must contain. Use this on protected targets to distinguish the real page from a challenge page."),
-        fail: z.array(z.string()).optional().describe("Substrings the final body must not contain"),
+        accept: z.array(z.string()).optional().describe("Case-sensitive substrings the final raw body must contain. Matched in the raw HTML, not the markdown or text you are shown: words that look adjacent on the page are often in separate tags there, so give one distinctive word per entry, not a phrase. Use this on protected targets to distinguish the real page from a challenge page."),
+        fail: z.array(z.string()).optional().describe("Substrings the final raw body must not contain. Auto already turns away the challenge pages it recognizes; do not list a vendor's script or path names here, as real pages load them too."),
       })
       .optional()
       .describe("Body validation: pass when the body contains an expected substring (accept), fail when it contains a blocked one (fail)."),
@@ -249,7 +249,7 @@ export function registerAutoTool(server: McpServer): void {
         "it is fetched: it escalates from a direct request to a rotating proxy to a full browser only as " +
         "far as the target forces, and returns the session that worked so the next call can replay it. " +
         "On protected targets, or whenever HTTP 200 may still be a challenge or an incomplete page, pass " +
-        "validate.data.accept with text unique to the real content; auto makes bounded attempts and " +
+        "validate.data.accept with a word unique to the real content, as it appears in the raw HTML; auto makes bounded attempts and " +
         "returns either validated content or a failure, and cannot guarantee a match. It owns its own " +
         "retry settings, so there is no maxTries here, and timeout_ms is the budget for every attempt " +
         "together rather than for one. What it cannot do is the reason to reach for another tool: a strict " +

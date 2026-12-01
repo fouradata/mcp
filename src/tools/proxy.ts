@@ -95,8 +95,8 @@ const ProxyValidateSchema = z
       .describe("Header validation: pass when an accepted header matches, fail when a blocklisted header matches."),
     data: z
       .object({
-        accept: z.array(z.string()).min(1).optional().describe("Substrings the response body must contain to pass."),
-        fail: z.array(z.string()).min(1).optional().describe("Substrings that, if present in the body, mark the response as failed."),
+        accept: z.array(z.string()).min(1).optional().describe("Substrings the raw response body must contain to pass. Matched in the raw HTML, not the markdown or text you are shown: words that look adjacent on the page are often in separate tags there, so give one distinctive word per entry, not a phrase."),
+        fail: z.array(z.string()).min(1).optional().describe("Substrings that, if present in the raw body, mark the response as failed."),
       })
       .optional()
       .describe("Body validation: pass when the body contains an expected substring (accept), fail when it contains a blocked one (fail)."),

@@ -407,6 +407,40 @@ describe("a failed call says what it spent in the text a client shows", () => {
     assert.match(getTextContent(result), /\nCode: upstream_error\. Temporary: retry with backoff\.$/);
   });
 
+  test("foura_auto that got the page but only validate.data rejected it says so instead of retry with backoff", async () => {
+    const summary = "16 attempt(s): 1 got no answer from the site; 3 refused by the site (cloudflare); 12 returned the page with no defense present and were rejected only by your validate - the page was fetched, your rule did not match it";
+    enqueue(
+      { status: 200, error: "time budget exhausted before a path was found", attempts: 13, attemptReport: { total: 16, noResponse: 1, defense: 3, contentRejected: 12, statusRejected: 0, other: 0, vendors: ["cloudflare"], summary }, meta: { attempts: 13, credits: 116 } },
+      { status: 502 },
+    );
+    const result = await client.callTool("foura_auto", { url: "https://1.1.1.1/", validate: { data: { accept: ["Promo products"] } } });
+    const text = getTextContent(result);
+
+    assert.equal(result.isError, true);
+    assert.match(text, /\nCode: upstream_error\. The site sent its page 12 time\(s\) and only your validate\.data rejected it\. 16 attempt\(s\): .* your rule did not match it\. validate\.data is matched in the raw HTML, .* retry with one distinctive word, or without validate\.data\. The same call again will not pass\.$/);
+    assert.doesNotMatch(text, /retry with backoff/);
+    assert.equal(result.structuredContent.code, "upstream_error");
+  });
+
+  test("foura_proxy whose pages only validate.data rejected says so too", async () => {
+    enqueue(
+      { error: "Download maxTry limit reached", request: { request: target }, total: 9.4, attemptReport: { total: 5, noResponse: 0, defense: 0, contentRejected: 5, statusRejected: 0, other: 0, vendors: [], profilesTried: ["default"], summary: "5 attempt(s): 5 returned HTTP 200 that your validate.data rejected" } },
+    );
+    const result = await client.callTool("foura_proxy", { request: { ...target, validate: { data: { accept: ["Promo products"] } } } });
+
+    assert.match(getTextContent(result), /\nCode: [a-z_]+\. The site sent its page 5 time\(s\) and only your validate\.data rejected it\. 5 attempt\(s\): 5 returned HTTP 200 that your validate\.data rejected\. validate\.data is matched in the raw HTML/);
+  });
+
+  test("a failed call with no page rejected by validate.data keeps its next step", async () => {
+    enqueue(
+      { status: 403, error: "time budget exhausted before a path was found", attempts: 6, attemptReport: { total: 6, noResponse: 0, defense: 6, contentRejected: 0, statusRejected: 0, other: 0, vendors: ["cloudflare"], summary: "6 attempt(s): 6 refused by the site (cloudflare)" }, meta: { attempts: 6, credits: 0 } },
+      { status: 502 },
+    );
+    const result = await client.callTool("foura_auto", { url: "https://1.1.1.1/" });
+
+    assert.match(getTextContent(result), /\nCode: upstream_error\. Temporary: retry with backoff\.$/);
+  });
+
   test("a failure without the headers keeps its old text exactly", async () => {
     enqueue({ error: "Download failed", status: 0 });
     const result = await client.callTool("foura_single", { ...target });

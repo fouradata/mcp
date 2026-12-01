@@ -53,8 +53,8 @@ const SingleValidateSchema = z
       .describe("Header validation: pass when an accepted header matches, fail when a blocklisted header matches."),
     data: z
       .object({
-        accept: z.array(z.string()).min(1).optional().describe("Substrings the response body must contain"),
-        fail: z.array(z.string()).min(1).optional().describe("Substrings the response body must not contain"),
+        accept: z.array(z.string()).min(1).optional().describe("Substrings the raw response body must contain. Matched in the raw HTML, not the markdown or text you are shown: words that look adjacent on the page are often in separate tags there, so give one distinctive word per entry, not a phrase."),
+        fail: z.array(z.string()).min(1).optional().describe("Substrings the raw response body must not contain"),
       })
       .optional()
       .describe("Body validation: pass when the body contains an expected substring (accept), fail when it contains a blocked one (fail)."),
