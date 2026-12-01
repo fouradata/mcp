@@ -7,7 +7,7 @@ import { looksLikeJwt, oauthConfigFromEnv, oauthResolver, protectedResourceMetad
 import { LANDING_REDIRECT, LLMS_TXT } from "./landing.js";
 
 const PORT = Number(process.env.PORT ?? 3076);
-const SERVER_VERSION = "0.11.0";
+const SERVER_VERSION = "0.11.1";
 
 function parseList(env: string | undefined, defaults: string[]): string[] {
   const raw = (env ?? "").trim();
@@ -135,7 +135,7 @@ app.post(
         return;
       }
       try {
-        await withOAuthGrant(resolved.grant.key, resolved.grant.scopes, () => mcpHandler(req, res, req.body));
+        await withOAuthGrant(resolved.grant.key, resolved.grant.scopes, () => mcpHandler(req, res, req.body), req.get("user-agent"));
       } catch (err) {
         logHandlerError(err as Error);
         if (!res.headersSent) jsonRpcError(res, 500, -32603, "Internal server error");
@@ -159,7 +159,7 @@ app.post(
     }
 
     try {
-      await withApiKey(apiKey ?? "", () => mcpHandler(req, res, req.body));
+      await withApiKey(apiKey ?? "", () => mcpHandler(req, res, req.body), req.get("user-agent"));
     } catch (err) {
       logHandlerError(err as Error);
       if (!res.headersSent) {

@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
-import { storePayload, THRESHOLD_BYTES } from "../resources.js";
+import { storePayload, shouldOffload } from "../resources.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
 
 function extractContentType(headers: unknown): string | null {
@@ -300,14 +300,14 @@ const proxyInputShape = {
   offload_large: z
     .boolean()
     .optional()
-    .describe("If true, response bodies of 50 KB or more are returned as a resource_link instead of inlined. Default false. Read the returned offloaded_resource_uri with resources/read."),
+    .describe("Claude gets a body of 40 KB+ as a resource_link (read offloaded_resource_uri via resources/read); other clients inline. true: link from 20 KB; false: inline."),
 };
 
 export function registerProxyTool(server: McpServer): void {
   server.registerTool(
     "foura_proxy",
     {
-      title: "FourA - HTTP request via rotating proxies",
+      title: "Request via rotating proxies",
       description:
         "Route an HTTP request through rotating proxies, retrying on another exit until one delivers. " +
         "Use it when foura_single is blocked, and whenever the exit itself matters: this is the only tool " +
@@ -354,7 +354,7 @@ export function registerProxyTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.11.0 (proxy)",
+          "User-Agent": "foura-mcp/0.11.1 (proxy)",
         },
         body: JSON.stringify(upstreamBody),
       });
@@ -452,11 +452,10 @@ export function registerProxyTool(server: McpServer): void {
       const countryLabel = parsedObj.exitCountry ? ` · exit ${parsedObj.exitCountry}` : "";
       const classLabel = parsedObj.exitClass === "premium" ? " · premium" : "";
 
-      const shouldOffload = offload_large === true
-        && bodyStr
-        && Buffer.byteLength(bodyStr, "utf8") >= THRESHOLD_BYTES;
+      const offload = bodyStr
+        && shouldOffload(offload_large, Buffer.byteLength(bodyStr, "utf8"));
 
-      if (shouldOffload && bodyStr) {
+      if (offload && bodyStr) {
         const ct = extractContentType(parsedObj.headers) ?? "text/plain";
         const stored = await storePayload(bodyStr, ct, "response-body");
         const sizeKb = (stored.size / 1024).toFixed(1);

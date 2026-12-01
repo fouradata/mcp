@@ -3,9 +3,16 @@ import { randomUUID, createHash } from "node:crypto";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { McpServer, ResourceNotFoundError, ResourceTemplate } from "@modelcontextprotocol/server";
-import { getApiKey } from "./auth.js";
+import { clientReadsResourceLinks, getApiKey } from "./auth.js";
 
-export const THRESHOLD_BYTES = 50_000;
+export const THRESHOLD_BYTES = 20_000;
+export const INLINE_LIMIT_BYTES = 40_000;
+
+export function shouldOffload(choice: boolean | undefined, sizeBytes: number, readsLinks: boolean = clientReadsResourceLinks()): boolean {
+  if (choice === false) return false;
+  if (choice === true) return sizeBytes >= THRESHOLD_BYTES;
+  return readsLinks && sizeBytes >= INLINE_LIMIT_BYTES;
+}
 
 export const PAYLOADS_DIR =
   process.env.FOURA_MCP_PAYLOADS_DIR ?? path.join(tmpdir(), "foura-mcp-payloads");

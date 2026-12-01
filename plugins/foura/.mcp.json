@@ -2,10 +2,7 @@
   "mcpServers": {
     "foura": {
       "type": "http",
-      "url": "https://mcp.foura.ai/mcp",
-      "headers": {
-        "Authorization": "Bearer ${user_config.api_key}"
-      }
+      "url": "https://mcp.foura.ai/mcp"
     }
   }
 }

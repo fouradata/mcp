@@ -3,16 +3,30 @@ import { AsyncLocalStorage } from "node:async_hooks";
 interface RequestAuth {
   key: string;
   scopes: string[] | null;
+  userAgent?: string;
 }
 
 const authContext = new AsyncLocalStorage<RequestAuth>();
+const LINK_READER_AGENTS = /^(Claude-User|claude-code\/)/i;
+const LINK_READER_NAMES = new Set(["claude-code", "Anthropic/ClaudeAI"]);
+let stdioClientName: string | undefined;
 
-export function withApiKey<T>(key: string, fn: () => Promise<T>): Promise<T> {
-  return authContext.run({ key, scopes: null }, fn);
+export function withApiKey<T>(key: string, fn: () => Promise<T>, userAgent?: string): Promise<T> {
+  return authContext.run({ key, scopes: null, userAgent }, fn);
 }
 
-export function withOAuthGrant<T>(key: string, scopes: string[], fn: () => Promise<T>): Promise<T> {
-  return authContext.run({ key, scopes }, fn);
+export function withOAuthGrant<T>(key: string, scopes: string[], fn: () => Promise<T>, userAgent?: string): Promise<T> {
+  return authContext.run({ key, scopes, userAgent }, fn);
+}
+
+export function setStdioClient(name: string | undefined): void {
+  stdioClientName = name;
+}
+
+export function clientReadsResourceLinks(): boolean {
+  const store = authContext.getStore();
+  if (store) return typeof store.userAgent === "string" && LINK_READER_AGENTS.test(store.userAgent);
+  return stdioClientName !== undefined && LINK_READER_NAMES.has(stdioClientName);
 }
 
 export function isOAuthRequest(): boolean {

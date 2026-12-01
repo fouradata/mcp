@@ -5,7 +5,7 @@ description: Read a public web page, follow the API a page calls, or search Goog
 
 # Live web data with FourA
 
-FourA gives you six tools that share one API key. Pick by what you already know about the task.
+FourA gives you six tools that share one FourA account. Pick by what you already know about the task.
 
 ## Pick the tool
 
@@ -46,7 +46,8 @@ two searches.
 
 ## Large results
 
-Set `offload_large: true` to get a body of 50 KB or more as a `resource_link`, and read it with `resources/read`
-when you need it. This keeps large pages out of the conversation until they are useful.
+In Claude a body of 40 KB or more comes back as a `resource_link`; read it with `resources/read` when you need it.
+`offload_large: true` does it from 20 KB, which keeps large pages out of the conversation until they are useful;
+`offload_large: false` always inlines.
 
 Docs: https://foura.ai/docs/mcp/server

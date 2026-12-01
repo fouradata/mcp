@@ -71,7 +71,15 @@ The npx command downloads the package on first launch and runs it as a subproces
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` |
 | VS Code (MCP extension) | `.vscode/mcp.json` in your workspace |
 
-Restart the client and `foura_auto`, `foura_single`, `foura_proxy`, `foura_browser` show up in your tool list, plus six prompts under `/prompts`.
+Restart the client and `foura_auto`, `foura_single`, `foura_proxy`, `foura_browser`, `foura_serp` and `foura_send` show up in your tool list, plus six prompts under `/prompts`.
+
+## Quick Start - claude.ai, Claude Desktop and Claude mobile (sign in, no key to paste)
+
+1. In claude.ai, add a custom connector (Customize > Connectors > Add custom connector) with the URL `https://mcp.foura.ai/mcp`.
+2. Under Authentication choose **Sign in now**, and under OAuth client **Use Claude's published identity**.
+3. Sign in to FourA, choose the API key the connector uses and whether Claude may send data to sites, then **Allow**.
+
+The connector then works in claude.ai, Claude Desktop and the Claude mobile app. You can disconnect it any time under Connected apps in the FourA dashboard. In Claude Code, `claude mcp add --transport http foura https://mcp.foura.ai/mcp` and then `/mcp` signs in the same way.
 
 ## Quick Start - hosted (Streamable HTTP)
 
@@ -109,7 +117,7 @@ For Claude Desktop, use the stdio config above. You can also bridge the hosted e
 
 The five that read are marked `readOnlyHint: true` and take only GET, HEAD or OPTIONS. `foura_send` is the one tool that sends data (POST, PUT, PATCH, DELETE) and is marked `readOnlyHint: false` and `destructiveHint: true`, so a client can ask before it runs. All six are `openWorldHint: true` per the [MCP specification](https://modelcontextprotocol.io/specification).
 
-Every response carries human-readable text (`content`) plus a typed `structuredContent` JSON object validated against the tool's `outputSchema`. Your agent gets a predictable response contract instead of parsing prose.
+Every successful response carries a one-line summary followed by the full result as JSON in `content`, and the same result as a typed `structuredContent` object validated against the tool's `outputSchema`. A client that reads only the text gets the same data as one that reads the structured object.
 
 ### `foura_auto` - smart fetch (the default)
 
@@ -275,6 +283,8 @@ Every error (`isError: true`) carries a `structuredContent` envelope with at min
 
 Where the upstream returned a status, you also get `status` (HTTP code) and on rate-limit / capacity errors the FourA API envelope adds `retryAfter`, `current.{concurrency, rpm}`, `limits.{maxConcurrency, maxRpm}`.
 
+The text of a failed call ends with a line `Code: <code>.` and, for a plan limit, a refused key, a strict country scope or a temporary refusal, one sentence on what to do next, so a client that shows the model only the text still gets the code.
+
 | `code` | When | Retry safe? |
 |---|---|---|
 | `ssrf_blocked` | Target resolves to a private or reserved address | No - change the URL |
@@ -327,21 +337,20 @@ For a protected JavaScript page, find a working route with `foura_proxy` before 
 
 To choose a different proxy on the next `foura_proxy` call, pass the previous ID as `ignoreProxies: ["4DZ3VE"]`. The `proxy` field on `foura_single` and `foura_browser` also accepts raw URLs (`http://host:port`, `socks5://...`) if you have your own list.
 
-## Large responses - `offload_large` (default: inline)
+## Large responses - `offload_large`
 
-By default (since v0.2.0), full response bodies are returned inline in `structuredContent` regardless of size. This works in every MCP client.
+For clients that read MCP resources (claude.ai, Claude Desktop through claude.ai, and Claude Code), a body of 40 KB or more is returned as a `resource_link`, so a large page does not overflow the tool-result limit (the body is in the result twice, as text and as `structuredContent`, and claude.ai caps one result at about 150,000 characters). The client reads the body with `resources/read` when it needs it. The resource remains available for one hour. Other clients get the body inline, as before.
 
-If your client supports MCP `resources/read` (and you want to save tokens on big pages), pass `offload_large: true` per tool call. Responses of 50 KB or more are returned as a `resource_link`, and your client fetches the body only when it needs it. The resource remains available for one hour.
+- `offload_large: true` returns a body of 20 KB or more as a `resource_link` in any client.
+- `offload_large: false` always returns the body inline, whatever its size. Use it if your client cannot read `resource_link` blocks.
 
 ```jsonc
 {
   "method": "GET",
   "url": "https://en.wikipedia.org/wiki/Web_scraping",
-  "offload_large": true   // opt in for token savings
+  "offload_large": false   // always inline
 }
 ```
-
-Support for MCP resource links varies by client. Leave `offload_large` at its default `false` if your client can't read `resource_link` blocks.
 
 Only the API key that created an offloaded resource can read it back.
 
@@ -362,7 +371,7 @@ Configurable environment:
 |---|---|---|
 | `PORT` | `3076` | HTTP listen port |
 | `FOURA_API_BASE` | `https://api.foura.ai/api` | Upstream FourA REST base URL |
-| `FOURA_MCP_PAYLOADS_DIR` | `/data/payloads` | Where responses of 50 KB or more are cached on disk |
+| `FOURA_MCP_PAYLOADS_DIR` | `/data/payloads` | Where offloaded responses are cached on disk |
 
 See [DEVELOPMENT.md](./DEVELOPMENT.md) for the local build and test workflow.
 

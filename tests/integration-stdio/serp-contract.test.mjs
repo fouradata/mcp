@@ -89,7 +89,9 @@ describe("foura_serp", () => {
     assert.equal(Object.hasOwn(sent.body, "offload_large"), false);
     assert.equal(result.structuredContent.organic_results.length, 3);
     assert.equal(result.structuredContent.related_searches[0], "best burr grinder");
-    assert.match(getTextContent(result), /^200 OK · 3 results · AI Overview · next page 2 · [0-9.]+ KB · 41\.2s$/);
+    const [summary, json] = getTextContent(result).split("\n\n");
+    assert.match(summary, /^200 OK · 3 results · AI Overview · next page 2 · [0-9.]+ KB · 41\.2s$/);
+    assert.deepEqual(JSON.parse(json), result.structuredContent);
   });
 
   test("the caller's timeout_ms and fields pass through unchanged", async () => {
@@ -108,7 +110,8 @@ describe("foura_serp", () => {
     assert.equal(result.isError, true);
     assert.equal(result.structuredContent.code, "plan_limit_serp");
     assert.equal(result.structuredContent.retryAfter, 86400);
-    assert.match(getTextContent(result), /FourA serp error 429: Search limit reached.* · retry 86400s · request req-serp-2$/);
+    assert.match(getTextContent(result), /FourA serp error 429: Search limit reached.* · retry 86400s · request req-serp-2$/m);
+    assert.match(getTextContent(result), /\nCode: plan_limit_serp\. Your FourA plan refused this call, not the site\. It allows more in 86400 s\. Plans: https:\/\/foura\.ai\/prices\. Do not retry the same work through another tool\.$/);
   });
 
   test("Google refusing a search is rate_limited, not a plan limit", async () => {

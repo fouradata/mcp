@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
-import { storePayload, THRESHOLD_BYTES } from "../resources.js";
+import { storePayload, shouldOffload } from "../resources.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
 
 function extractContentType(headers: unknown): string | null {
@@ -141,7 +141,7 @@ const autoOutputShape = {
   code: z
     .string()
     .optional()
-    .describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work and do not fetch it any other way), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
+    .describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work; this server will not fetch it), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
 };
 
 const autoInputShape = {
@@ -191,7 +191,7 @@ const autoInputShape = {
   offload_large: z
     .boolean()
     .optional()
-    .describe("If true, response bodies of 50 KB or more are returned as a resource_link instead of inlined. Default false. Read the returned offloaded_resource_uri with resources/read."),
+    .describe("Claude gets a body of 40 KB+ as a resource_link (read offloaded_resource_uri via resources/read); other clients inline. true: link from 20 KB; false: inline."),
 };
 
 async function guardHandler(
@@ -240,7 +240,7 @@ export function registerAutoTool(server: McpServer): void {
   server.registerTool(
     "foura_auto",
     {
-      title: "FourA - auto (smart fetch, picks the method for you)",
+      title: "Smart fetch",
       description:
         "Give it a public URL and get the content back. Use it when only the content matters and not how " +
         "it is fetched: it escalates from a direct request to a rotating proxy to a full browser only as " +
@@ -286,7 +286,7 @@ export function registerAutoTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.11.0 (auto)",
+          "User-Agent": "foura-mcp/0.11.1 (auto)",
         },
         body: JSON.stringify(upstreamBody),
         headersTimeout: 200_000,
@@ -378,11 +378,10 @@ export function registerAutoTool(server: McpServer): void {
       const rungLabel = meta.rung ? ` · ${meta.rung}` : "";
       const creditLabel = typeof meta.credits === "number" ? ` · ${meta.credits}cr` : "";
 
-      const shouldOffload = offload_large === true
-        && bodyStr
-        && Buffer.byteLength(bodyStr, "utf8") >= THRESHOLD_BYTES;
+      const offload = bodyStr
+        && shouldOffload(offload_large, Buffer.byteLength(bodyStr, "utf8"));
 
-      if (shouldOffload && bodyStr) {
+      if (offload && bodyStr) {
         const ct = extractContentType(parsedObj.headers) ?? "text/plain";
         const stored = await storePayload(bodyStr, ct, "response-body");
         const sizeKb = (stored.size / 1024).toFixed(1);

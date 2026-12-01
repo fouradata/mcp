@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
-import { storePayload, THRESHOLD_BYTES } from "../resources.js";
+import { storePayload, shouldOffload } from "../resources.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
 
 function extractContentTypeFromObject(headers: unknown): string | null {
@@ -127,7 +127,7 @@ const browserOutputShape = {
   exitClass: z.enum(["standard", "premium"]).optional().describe("`premium` when a premium exit served this call, which happens when `proxy` replays one from foura_proxy or foura_auto."),
   credits: z.number().optional().describe("Credits this call spent. Reported on failures too: the work was done either way."),
   request_id: z.string().optional().describe("FourA's id for this call, for a support request."),
-  code: z.string().optional().describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work and do not fetch it any other way), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
+  code: z.string().optional().describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work; this server will not fetch it), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
 };
 
 const browserInputShape = {
@@ -172,14 +172,14 @@ const browserInputShape = {
   offload_large: z
     .boolean()
     .optional()
-    .describe("If true, response bodies of 50 KB or more are returned as a resource_link instead of inlined. Default false. Read the returned offloaded_resource_uri with resources/read."),
+    .describe("Claude gets a body of 40 KB+ as a resource_link (read offloaded_resource_uri via resources/read); other clients inline. true: link from 20 KB; false: inline."),
 };
 
 export function registerBrowserTool(server: McpServer): void {
   server.registerTool(
     "foura_browser",
     {
-      title: "FourA - full browser navigation",
+      title: "Full browser navigation",
       description:
         "Load a public URL in a full browser session. JavaScript runs, the DOM renders, and cookies " +
         "come back with the response. Use it for single-page apps, lazy-loaded content, or supported " +
@@ -222,7 +222,7 @@ export function registerBrowserTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.11.0 (browser)",
+          "User-Agent": "foura-mcp/0.11.1 (browser)",
         },
         body: JSON.stringify(upstreamBody),
       });
@@ -310,11 +310,10 @@ export function registerBrowserTool(server: McpServer): void {
 
       const statusLabel = parsedObj.status ?? "?";
 
-      const shouldOffload = offload_large === true
-        && bodyStr
-        && Buffer.byteLength(bodyStr, "utf8") >= THRESHOLD_BYTES;
+      const offload = bodyStr
+        && shouldOffload(offload_large, Buffer.byteLength(bodyStr, "utf8"));
 
-      if (shouldOffload && bodyStr) {
+      if (offload && bodyStr) {
         const ct = extractContentTypeFromObject(parsedObj.headers) ?? "text/html";
         const stored = await storePayload(bodyStr, ct, "rendered-page.html");
         const sizeKb = (stored.size / 1024).toFixed(1);

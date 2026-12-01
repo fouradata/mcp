@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
 import { assertPublicTarget, SsrfBlockedError } from "../safe-target.js";
-import { storePayload, THRESHOLD_BYTES } from "../resources.js";
+import { storePayload, shouldOffload } from "../resources.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
 
 function extractContentType(headers: unknown): string | null {
@@ -127,7 +127,7 @@ export const singleOutputShape = {
   exitClass: z.enum(["standard", "premium"]).optional().describe("`premium` when a premium exit served this call, which happens when `proxy` replays one from foura_proxy or foura_auto."),
   credits: z.number().optional().describe("Credits this call spent. Reported on failures too: the work was done either way."),
   request_id: z.string().optional().describe("FourA's id for this call, for a support request."),
-  code: z.string().optional().describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work and do not fetch it any other way), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
+  code: z.string().optional().describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work; this server will not fetch it), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
 };
 
 export const singleRequestShape = {
@@ -181,7 +181,7 @@ export const singleRequestShape = {
   offload_large: z
     .boolean()
     .optional()
-    .describe("If true, response bodies of 50 KB or more are returned as a resource_link instead of inlined. Default false. Read the returned offloaded_resource_uri with resources/read."),
+    .describe("Claude gets a body of 40 KB+ as a resource_link (read offloaded_resource_uri via resources/read); other clients inline. true: link from 20 KB; false: inline."),
 };
 
 const singleInputShape = {
@@ -342,11 +342,10 @@ export async function singleRequest(
     ? `${parsedObj.total_time}s`
     : "-";
 
-  const shouldOffload = offload_large === true
-    && bodyStr
-    && Buffer.byteLength(bodyStr, "utf8") >= THRESHOLD_BYTES;
+  const offload = bodyStr
+    && shouldOffload(offload_large, Buffer.byteLength(bodyStr, "utf8"));
 
-  if (shouldOffload && bodyStr) {
+  if (offload && bodyStr) {
     const ct = extractContentType(parsedObj.headers) ?? "text/plain";
     const stored = await storePayload(bodyStr, ct, "response-body");
     const sizeKb = (stored.size / 1024).toFixed(1);
@@ -377,7 +376,7 @@ export function registerSingleTool(server: McpServer): void {
   server.registerTool(
     "foura_single",
     {
-      title: "FourA - single HTTP request",
+      title: "Single HTTP request",
       description:
         "Send one HTTP request and return the response. Use it for static pages, JSON APIs, and " +
         "server-rendered HTML, with your own headers and cookies. Set browser, os, or version " +
@@ -398,7 +397,7 @@ export function registerSingleTool(server: McpServer): void {
       },
     },
     async (input) => guardHandler("single", z.object(singleOutputShape), () =>
-      singleRequest("single", "foura-mcp/0.11.0 (single)", { ...input, method: input.method ?? "GET" }),
+      singleRequest("single", "foura-mcp/0.11.1 (single)", { ...input, method: input.method ?? "GET" }),
     ),
   );
 }

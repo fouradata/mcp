@@ -49,7 +49,8 @@ relevant, `status` / `retryAfter`. Read `code` for retry logic: `rate_limited`, 
 `service_unavailable`, `upstream_error` are retry-safe (respect `retryAfter`); `auth_failed`,
 `bad_request`, `not_found`, `ssrf_blocked` are not. A code starting with `plan_limit_` is the
 caller's own FourA plan refusing the call rather than the target: the same work through another
-tool is refused as well, so wait out `retryAfter` or change the plan. Full list:
+tool is refused as well, so wait out `retryAfter` or change the plan. The text of a failed call ends with
+`Code: <code>.` and, where there is one, the next step. Full list:
 https://foura.ai/docs/mcp/errors.
 
 ## What a result reports back
