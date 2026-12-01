@@ -337,11 +337,11 @@ For a protected JavaScript page, find a working route with `foura_proxy` before 
 
 To choose a different proxy on the next `foura_proxy` call, pass the previous ID as `ignoreProxies: ["4DZ3VE"]`. The `proxy` field on `foura_single` and `foura_browser` also accepts raw URLs (`http://host:port`, `socks5://...`) if you have your own list.
 
-## Large responses - `offload_large` (default: 40 KB)
+## Large responses - `offload_large`
 
-A body of 40 KB or more is returned as a `resource_link`, so a large page does not overflow your client's tool-result limit (the body is in the result twice, as text and as `structuredContent`, and some clients cap one result at about 150,000 characters). Your client reads the body with `resources/read` when it needs it. The resource remains available for one hour.
+For clients that read MCP resources (claude.ai, Claude Desktop through claude.ai, and Claude Code), a body of 40 KB or more is returned as a `resource_link`, so a large page does not overflow the tool-result limit (the body is in the result twice, as text and as `structuredContent`, and claude.ai caps one result at about 150,000 characters). The client reads the body with `resources/read` when it needs it. The resource remains available for one hour. Other clients get the body inline, as before.
 
-- `offload_large: true` lowers the limit to 20 KB.
+- `offload_large: true` returns a body of 20 KB or more as a `resource_link` in any client.
 - `offload_large: false` always returns the body inline, whatever its size. Use it if your client cannot read `resource_link` blocks.
 
 ```jsonc

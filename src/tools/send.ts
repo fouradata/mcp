@@ -48,7 +48,7 @@ export function registerSendTool(server: McpServer): void {
     async (input) => guardHandler(
       "single",
       z.object(singleOutputShape),
-      () => singleRequest("send", "foura-mcp/0.11.0 (send)", input),
+      () => singleRequest("send", "foura-mcp/0.11.1 (send)", input),
       "send",
     ),
   );

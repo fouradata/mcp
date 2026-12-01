@@ -2,6 +2,17 @@
 
 All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keepachangelog.com); [SemVer](https://semver.org).
 
+## [0.11.1] - 2026-12-01
+### Fixed
+- Some clients pass only a tool's text to the model, and it saw a one-line summary and none of the result. The text of a successful call is now the summary followed by the full result as JSON, the same object as `structuredContent`.
+- In claude.ai and Claude Code a large page no longer goes inline by default: a body of 40 KB or more comes back as a `resource_link` that Claude reads with `resources/read`. Before, bodies of any size were inline unless you asked, which overflowed claude.ai's result limit and made Claude repeat the call. Other clients get the body inline as before. `offload_large: true` returns a link from 20 KB in any client, and `false` always inlines.
+### Changed
+- Tool titles are short and no longer repeat the server name, for example "Smart fetch" and "Google search results".
+- The text of a failed call ends with `Code: <code>.` and, for a plan limit, a refused key, a strict country scope or a temporary refusal, the next step.
+- The server sends instructions on which tool to start with and what calls cost. `foura_auto` and `foura_serp` ask Claude Code to load them upfront, and every tool lets Claude Code keep a result of up to 100,000 characters inline.
+- The Claude plugin signs in with your FourA account (`/mcp` in Claude Code) instead of asking for an API key.
+- The private-address error tells you only public URLs work, without referring to other tools.
+
 ## [0.11.0] - 2026-11-30
 ### Added
 - `foura_send`: the one tool that sends data to a site, with `POST`, `PUT`, `PATCH` or `DELETE` and a body. It goes out once from one exit through `/single`, with no proxy rotation and no fallback ladder, and is repeated once only when the site refuses it with 401, 403 or 429 and sets cookies. It is marked `readOnlyHint: false` and `destructiveHint: true`, so a client can ask before it runs.

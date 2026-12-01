@@ -1,6 +1,3 @@
-// JSON-RPC over stdio client for the MCP server.
-// Spawns `node dist/stdio.js` so tests exercise the just-built code,
-// not the published npm tarball.
 
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -11,8 +8,9 @@ const REPO_ROOT = path.resolve(fileURLToPath(import.meta.url), "../../..");
 const SERVER_ENTRY = path.join(REPO_ROOT, "dist/stdio.js");
 
 export class StdioClient {
-  constructor(child) {
+  constructor(child, clientName = "foura-mcp-tests") {
     this.child = child;
+    this.clientName = clientName;
     this.pending = new Map();
     this.nextId = 1;
     this.notifications = [];
@@ -66,7 +64,7 @@ export class StdioClient {
     const resp = await this.send("initialize", {
       protocolVersion: "2025-06-18",
       capabilities: {},
-      clientInfo: { name: "foura-mcp-tests", version: "0.0.1" },
+      clientInfo: { name: this.clientName, version: "0.0.1" },
     });
     this.notify("notifications/initialized");
     return resp.result;
@@ -113,7 +111,7 @@ export class StdioClient {
   }
 }
 
-export async function spawnLocalServer(envOverrides = {}) {
+export async function spawnLocalServer(envOverrides = {}, { clientName } = {}) {
   const env = {
     ...process.env,
     FOURA_API_KEY: process.env.FOURA_API_KEY ?? process.env.DW_TEST_API_KEY ?? "",
@@ -130,7 +128,7 @@ export async function spawnLocalServer(envOverrides = {}) {
   child.stderr.on("data", (chunk) => {
     if (process.env.FOURA_TEST_VERBOSE) process.stderr.write(chunk);
   });
-  const client = new StdioClient(child);
+  const client = new StdioClient(child, clientName);
   await client.initialize();
   return client;
 }

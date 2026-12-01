@@ -23,6 +23,7 @@ const SERP_ANSWER = {
 
 let mockServer;
 let client;
+let claude;
 let payloadDir;
 let nextBody = SMALL;
 
@@ -42,15 +43,18 @@ before(async () => {
     res.end(JSON.stringify(answerFor(req.url)));
   });
   await new Promise((resolve) => mockServer.listen(0, "127.0.0.1", resolve));
-  client = await spawnLocalServer({
+  const env = {
     FOURA_API_KEY: "pk_live_test_result_text",
     FOURA_API_BASE: `http://127.0.0.1:${mockServer.address().port}`,
     FOURA_MCP_PAYLOADS_DIR: payloadDir,
-  });
+  };
+  client = await spawnLocalServer(env);
+  claude = await spawnLocalServer(env, { clientName: "claude-code" });
 });
 
 after(async () => {
   await client?.close();
+  await claude?.close();
   await new Promise((resolve) => mockServer?.close(resolve));
   await rm(payloadDir, { recursive: true, force: true });
 });
@@ -90,34 +94,40 @@ describe("a client that reads only the text part gets the whole result", () => {
   }
 });
 
-describe("a large body goes behind a resource link unless the caller says otherwise", () => {
+describe("a large body goes behind a resource link for a client that reads links, unless the caller says otherwise", () => {
   for (const tool of ["foura_single", "foura_proxy", "foura_browser", "foura_auto"]) {
-    test(`${tool}: 150 KB without offload_large comes back as a link, small enough for any client`, async () => {
+    test(`${tool}: Claude gets 150 KB as a link it can read, small enough for any client`, async () => {
       nextBody = LARGE;
-      const result = await client.callTool(tool, CALLS[tool]);
+      const result = await claude.callTool(tool, CALLS[tool]);
       assert.notEqual(result.isError, true, getTextContent(result));
       const link = getResourceLink(result);
       assert.ok(link, `${tool} inlined 150 KB`);
       assert.equal(result.structuredContent.offloaded_resource_uri, link.uri);
       assert.ok(getTextContent(result).length < 10_000);
-      const read = await client.readResource(link.uri);
+      const read = await claude.readResource(link.uri);
       assert.equal(read?.contents?.[0]?.text, LARGE);
     });
   }
 
-  test("offload_large false keeps 150 KB inline", async () => {
+  test("a client not known to read links gets 150 KB inline, as before", async () => {
     nextBody = LARGE;
-    const result = await client.callTool("foura_single", { ...CALLS.foura_single, offload_large: false });
+    const result = await client.callTool("foura_single", CALLS.foura_single);
     assert.equal(getResourceLink(result), null);
     assert.equal(splitText(result).json.data, LARGE);
   });
 
-  test("30 KB stays inline by default and goes behind a link with offload_large true", async () => {
+  test("offload_large false keeps 150 KB inline for Claude too", async () => {
+    nextBody = LARGE;
+    const result = await claude.callTool("foura_single", { ...CALLS.foura_single, offload_large: false });
+    assert.equal(getResourceLink(result), null);
+    assert.equal(splitText(result).json.data, LARGE);
+  });
+
+  test("30 KB stays inline for Claude; offload_large true puts it behind a link for any client", async () => {
     nextBody = MEDIUM;
-    const plain = await client.callTool("foura_single", CALLS.foura_single);
-    assert.equal(getResourceLink(plain), null);
-    const asked = await client.callTool("foura_single", { ...CALLS.foura_single, offload_large: true });
-    assert.ok(getResourceLink(asked));
+    assert.equal(getResourceLink(await claude.callTool("foura_single", CALLS.foura_single)), null);
+    assert.ok(getResourceLink(await claude.callTool("foura_single", { ...CALLS.foura_single, offload_large: true })));
+    assert.ok(getResourceLink(await client.callTool("foura_single", { ...CALLS.foura_single, offload_large: true })));
   });
 });
 

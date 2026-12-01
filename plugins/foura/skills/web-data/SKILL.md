@@ -46,8 +46,8 @@ two searches.
 
 ## Large results
 
-A body of 40 KB or more comes back as a `resource_link` by default; read it with `resources/read` when you need it.
-`offload_large: true` lowers that to 20 KB, which keeps large pages out of the conversation until they are useful;
+In Claude a body of 40 KB or more comes back as a `resource_link`; read it with `resources/read` when you need it.
+`offload_large: true` does it from 20 KB, which keeps large pages out of the conversation until they are useful;
 `offload_large: false` always inlines.
 
 Docs: https://foura.ai/docs/mcp/server

@@ -16,9 +16,9 @@ describe("resources - THRESHOLD_BYTES + storePayload (tenant-isolated)", () => {
     assert.equal(INLINE_LIMIT_BYTES, 40_000);
   });
 
-  test("1b. default offloads from 40 KB, true from 20 KB, false never", () => {
-    assert.equal(shouldOffload(undefined, 39_999), false);
-    assert.equal(shouldOffload(undefined, 40_000), true);
+  test("1b. default offloads from 40 KB for a link reader, true from 20 KB, false never", () => {
+    assert.equal(shouldOffload(undefined, 39_999, true), false);
+    assert.equal(shouldOffload(undefined, 40_000, true), true);
     assert.equal(shouldOffload(true, 19_999), false);
     assert.equal(shouldOffload(true, 20_000), true);
     assert.equal(shouldOffload(false, 10_000_000), false);

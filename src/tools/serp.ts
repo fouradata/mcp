@@ -74,7 +74,7 @@ const serpInputShape = {
   offload_large: z
     .boolean()
     .optional()
-    .describe("A result of 40 KB or more comes back as a resource_link by default; read offloaded_resource_uri with resources/read. true lowers the limit to 20 KB, false always inlines."),
+    .describe("Claude gets a result of 40 KB+ as a resource_link (read offloaded_resource_uri via resources/read); other clients inline. true: link from 20 KB; false: inline."),
 };
 
 const OrganicResultSchema = z
@@ -206,7 +206,7 @@ export function registerSerpTool(server: McpServer): void {
           headers: {
             "X-API-Key": getApiKey(),
             "Content-Type": "application/json",
-            "User-Agent": "foura-mcp/0.11.0 (serp)",
+            "User-Agent": "foura-mcp/0.11.1 (serp)",
           },
           body: JSON.stringify(upstreamBody),
           headersTimeout: upstreamBody.timeout_ms + 15_000,

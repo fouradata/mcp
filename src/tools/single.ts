@@ -181,7 +181,7 @@ export const singleRequestShape = {
   offload_large: z
     .boolean()
     .optional()
-    .describe("Bodies of 40 KB or more come back as a resource_link by default; read offloaded_resource_uri with resources/read. true lowers the limit to 20 KB, false always inlines."),
+    .describe("Claude gets a body of 40 KB+ as a resource_link (read offloaded_resource_uri via resources/read); other clients inline. true: link from 20 KB; false: inline."),
 };
 
 const singleInputShape = {
@@ -397,7 +397,7 @@ export function registerSingleTool(server: McpServer): void {
       },
     },
     async (input) => guardHandler("single", z.object(singleOutputShape), () =>
-      singleRequest("single", "foura-mcp/0.11.0 (single)", { ...input, method: input.method ?? "GET" }),
+      singleRequest("single", "foura-mcp/0.11.1 (single)", { ...input, method: input.method ?? "GET" }),
     ),
   );
 }
