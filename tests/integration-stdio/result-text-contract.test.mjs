@@ -1,5 +1,7 @@
 import { test, before, after, describe } from "node:test";
 import assert from "node:assert/strict";
+import Ajv from "ajv";
+import Ajv2020 from "ajv/dist/2020.js";
 import { createServer } from "node:http";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -31,13 +33,20 @@ let nextBody = SMALL;
 let nextType = "text/html; charset=utf-8";
 let nextHops = null;
 
+const RECAPTCHA = { variant: "baseline", outcome: "passed", ms: 4100, captchas: [{ outcome: "accepted", ms: 4000, presses: 3, audio_rounds: 0, more_asked: 0, os_presses: 3 }] };
+
 function answerFor(url) {
   if (url.startsWith("/serp")) return SERP_ANSWER;
-  if (url.startsWith("/browser")) return { status: 200, headers: { "content-type": nextType }, body: nextBody };
+  if (url.startsWith("/browser")) {
+    return {
+      status: 200, headers: { "content-type": nextType }, body: nextBody, cookies: [], userAgent: "Mozilla/5.0",
+      defenses: { present: ["recaptcha"], cleared: ["recaptcha"] }, defenseSolved: true, proxy: "A1B2C3", recaptcha: RECAPTCHA,
+    };
+  }
   const headers = nextHops ?? [{ "content-type": nextType }];
-  if (url.startsWith("/proxy")) return { status: 200, headers, data: nextBody, proxy: "A1B2C3", total: 0.2 };
+  if (url.startsWith("/proxy")) return { status: 200, headers, data: nextBody, total_time: 0.1, proxy: "A1B2C3", proxyId: 42, total: 0.2 };
   if (url.startsWith("/auto")) return { status: 200, headers, data: nextBody, meta: { rung: "single", attempts: 1, credits: 1 } };
-  return { status: 200, headers, data: nextBody, total_time: 0.1 };
+  return { status: 200, headers, data: nextBody, total_time: 0.1, proxy: "A1B2C3" };
 }
 
 function setBody(body, type = "text/html; charset=utf-8", hops = null) {
@@ -102,6 +111,35 @@ describe("every tool in tools/list is covered", () => {
     const listed = (await client.listTools()).map((t) => t.name).sort();
     assert.deepEqual(listed, [...Object.keys(CALLS), "foura_serp", "foura_next_part"].sort());
   });
+});
+
+describe("a client that checks results against the published output schema accepts every result", () => {
+  const validators = [
+    ["draft-07", new Ajv({ strict: false, validateFormats: false })],
+    ["2020-12", new Ajv2020({ strict: false, validateFormats: false })],
+  ];
+  let schemas;
+  before(async () => {
+    schemas = Object.fromEntries((await client.listTools()).map((t) => [t.name, t.outputSchema]));
+  });
+  test("the tools that carry the API's answer publish strict schemas: a field must be declared to be returned", () => {
+    for (const tool of [...Object.keys(CALLS), "foura_next_part"]) {
+      assert.equal(schemas[tool].additionalProperties, false, tool);
+    }
+  });
+  const cases = Object.keys(CALLS).flatMap((tool) => [[tool, CALLS[tool]], [tool, asHtml(tool)]]);
+  for (const [tool, args] of cases) {
+    test(`${tool} ${args.format ?? "default"}: every field the API sends is declared, browser defenses and reCAPTCHA among them`, async () => {
+      setBody(SMALL);
+      const result = await client.callTool(tool, args);
+      assert.notEqual(result.isError, true, getTextContent(result));
+      for (const [dialect, ajv] of validators) {
+        const schema = { ...schemas[tool] };
+        delete schema.$schema;
+        assert.ok(ajv.validate(schema, result.structuredContent), `${dialect}: ${JSON.stringify(ajv.errors)}`);
+      }
+    });
+  }
 });
 
 describe("format html keeps 0.11.1: the summary line, then the structured result as JSON", () => {

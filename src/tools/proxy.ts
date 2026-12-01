@@ -207,6 +207,7 @@ const proxyOutputShape = {
       "foura_single.proxy or foura_browser.proxy to reuse that exit, or to " +
       "foura_proxy.ignoreProxies to skip it on future rotations.",
     ),
+  proxyId: z.number().optional().describe("Numeric id of the same exit."),
   exitCountry: z
     .string()
     .regex(/^[A-Z]{2}$/)
@@ -341,7 +342,7 @@ export function registerProxyTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.12.0 (proxy)",
+          "User-Agent": "foura-mcp/0.12.1 (proxy)",
         },
         body: JSON.stringify(upstreamBody),
       });

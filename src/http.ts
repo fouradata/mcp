@@ -1,5 +1,5 @@
 import express, { type Request, type Response, type NextFunction } from "express";
-import { createMcpHandler } from "@modelcontextprotocol/server";
+import { createMcpHandler, UnsupportedProtocolVersionError } from "@modelcontextprotocol/server";
 import { toNodeHandler } from "@modelcontextprotocol/node";
 import { createServer } from "./server.js";
 import { withApiKey, withOAuthGrant } from "./auth.js";
@@ -7,7 +7,7 @@ import { looksLikeJwt, oauthConfigFromEnv, oauthResolver, protectedResourceMetad
 import { LANDING_REDIRECT, LLMS_TXT } from "./landing.js";
 
 const PORT = Number(process.env.PORT ?? 3076);
-const SERVER_VERSION = "0.12.0";
+const SERVER_VERSION = "0.12.1";
 
 function parseList(env: string | undefined, defaults: string[]): string[] {
   const raw = (env ?? "").trim();
@@ -120,6 +120,10 @@ function signInFirst(req: Request): boolean {
 
 
 const logHandlerError = (err: Error) => {
+  if (err instanceof UnsupportedProtocolVersionError) {
+    console.error(`[foura-mcp] /mcp client asked an unsupported protocol version: ${err.message}`);
+    return;
+  }
   console.error("[foura-mcp] /mcp handler error:", err);
 };
 

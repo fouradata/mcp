@@ -104,6 +104,30 @@ const browserOutputShape = {
     .describe("Fully-rendered page content. String HTML when content-type is HTML; object when the page returned JSON and it was auto-parsed. Field is named `body`, not `data`. Omitted when offloaded."),
   cookies: z.array(CdpCookieSchema).optional().describe("Full cookie objects collected after navigation, including name, value, domain, path, expiry, and same-site settings."),
   userAgent: z.string().optional().describe("The User-Agent the browser session presented"),
+  defenses: z
+    .object({ present: z.array(z.string()), cleared: z.array(z.string()) })
+    .optional()
+    .describe("Anti-bot defenses seen on the page and those the browser cleared."),
+  defenseSolved: z.boolean().optional().describe("True when the browser solved a defense; such a call costs more."),
+  proxy: z.string().optional().describe("The exit the session used, when one was given."),
+  recaptcha: z
+    .object({
+      variant: z.string(),
+      outcome: z.enum(["passed", "refused"]),
+      ms: z.number(),
+      captchas: z.array(
+        z.object({
+          outcome: z.string(),
+          ms: z.number(),
+          presses: z.number(),
+          audio_rounds: z.number(),
+          more_asked: z.number(),
+          os_presses: z.number(),
+        }),
+      ),
+    })
+    .optional()
+    .describe("How a reCAPTCHA on the page was handled."),
   offloaded_resource_uri: z.string().optional().describe("foura-mcp://payload/<uuid>. Pass this URI to resources/read to retrieve the offloaded body."),
   size_bytes: z.number().int().optional().describe("Total offloaded body size in bytes"),
   error: z.string().optional().describe("Human-readable error message"),
@@ -214,7 +238,7 @@ export function registerBrowserTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.12.0 (browser)",
+          "User-Agent": "foura-mcp/0.12.1 (browser)",
         },
         body: JSON.stringify(upstreamBody),
       });

@@ -2,6 +2,13 @@
 
 All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keepachangelog.com); [SemVer](https://semver.org).
 
+## [0.12.1] - 2026-12-01
+### Fixed
+- `foura_browser` results carried the API's `defenses` and `defenseSolved` fields, which the tool's output schema did not declare, so a client that checks results against the schema, Claude Code among them, refused every browser result. The output schemas stay strict and now declare every field the API sends: `defenses`, `defenseSolved`, `proxy` and `recaptcha` on `foura_browser`, `proxy` on `foura_single` and `foura_send`, `proxyId` on `foura_proxy`.
+### Changed
+- The tool definitions budget is 17,750 tokens for the declared fields.
+- The hosted server logs a request for a protocol version it does not serve in one line instead of a stack trace.
+
 ## [0.12.0] - 2026-12-01
 ### Added
 - Pages come as markdown. `foura_auto`, `foura_single`, `foura_proxy`, `foura_browser` and `foura_send` take `format`: `markdown` (default) turns an HTML body into markdown without menus, forms, scripts or styles, usually 5 to 20 percent of the HTML; `text` gives plain text; `html` returns the body as it came, as before. JSON, plain text, CSV and XML pass through unchanged. A PDF, image or other binary body is not converted and the result says what it is. A page that builds its content with JavaScript comes back nearly empty with a note to use `foura_browser`.
