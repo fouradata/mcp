@@ -97,7 +97,7 @@ const REFUSALS = Object.fromEntries(TOOLS.flatMap((tool) => [
 const SCENARIOS = {
   ...REFUSALS,
   "auto passes on the plan's refusal": ["foura_auto", { ...PLAN, status: 429, attemptReport: AUTO_REPORT, meta: META }],
-  "auto passes on a gateway error": ["foura_auto", { ...UPSTREAM, status: 502, meta: META }],
+  "auto passes on a service error": ["foura_auto", { ...UPSTREAM, status: 502, meta: META }],
   "auto failed": ["foura_auto", { status: 403, error: "The target refused every attempt", attempts: 4, attemptReport: AUTO_REPORT, meta: META }],
   "auto refused before running": ["foura_auto", { status: 400, error: "private address" }],
   "auto session": ["foura_auto", {

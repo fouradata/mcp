@@ -78,11 +78,9 @@ export const ProxyRequestEchoSchema = z
   })
   .describe("The request as the rotation received it, on a failed call.");
 
-export const ProxyErrorDetailsSchema = z
-  .object({
-    exitCountries: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).optional(),
-  })
-  .describe("Structured no_eligible_proxy context containing the normalized requested country scope. Preserve this scope and retry later. Do not propose or perform an unscoped fallback; change it only after the user explicitly changes the requirement.");
+export const ProxyErrorDetailsSchema = z.object({
+  exitCountries: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).optional(),
+});
 
 const attemptCounts = {
   total: z.number().optional(),
@@ -99,7 +97,7 @@ export const ProxyAttemptReportSchema = z.object({ ...attemptCounts, profilesTri
 
 export const AutoAttemptReportSchema = z
   .object(attemptCounts)
-  .describe("Why a failed call ran out of tries. Read `summary` first. Counts over `total` engine requests: noResponse, defense (a bot check, named in `vendors`), contentRejected (rejected only by your validate.data), statusRejected (by your validate.status), other.");
+  .describe("Why a failed call ran out of tries. Read `summary` first. Counts over `total` attempts: noResponse, defense (a bot check, named in `vendors`), contentRejected (rejected only by your validate.data), statusRejected (by your validate.status), other.");
 
 export const DefensesSchema = z.object({ present: z.array(z.string()), cleared: z.array(z.string()) });
 
