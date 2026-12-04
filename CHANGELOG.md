@@ -2,6 +2,15 @@
 
 All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keepachangelog.com); [SemVer](https://semver.org).
 
+## [0.12.2] - 2026-12-04
+### Fixed
+- A failed `foura_auto` call carried the API's `attemptReport` and, when a step on the way refused, that step's own fields, which the tool's output schema did not declare. A client that checks every result against the schema, failed ones included, as the official MCP SDK client does, refused the result, so the model never saw why the call failed. Every output schema now declares every field the API sends, at every depth: `attemptReport`, `meta.attemptsByEngine`, `meta.browserRequests`, `meta.exitClass` and the cookie fields of `session` on `foura_auto`; every field of `defense` on `foura_single`, `foura_send` and `foura_proxy`; every cookie field on `foura_browser`; the request a failed `foura_proxy` rotation returns.
+- A refusal by your own plan carried `reason`, `documentation`, `retry_after_seconds` and the numbers of the limit, and a refusal at capacity or a service error carried fields of its own, none of them declared, so a client that checks results refused the refusal itself on every tool. They are declared now.
+- `foura_browser` `body` accepts any JSON value the page returned, a JSON array included. `foura_proxy` `details.exitCountries` is optional, as the API sends it.
+### Changed
+- `foura_serp` declares every field of its result: the organic results, the AI Overview with its citations and sources, ads, shopping ads, local results, the knowledge graph, top stories, related searches and people also ask. Its output schema no longer accepts undeclared fields.
+- The tool definitions budget is 23,250 tokens for the declared fields.
+
 ## [0.12.1] - 2026-12-01
 ### Fixed
 - `foura_browser` results carried the API's `defenses` and `defenseSolved` fields, which the tool's output schema did not declare, so a client that checks results against the schema, Claude Code among them, refused every browser result. The output schemas stay strict and now declare every field the API sends: `defenses`, `defenseSolved`, `proxy` and `recaptcha` on `foura_browser`, `proxy` on `foura_single` and `foura_send`, `proxyId` on `foura_proxy`.

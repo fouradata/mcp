@@ -1,5 +1,6 @@
 import { request } from "undici";
 import { z } from "zod";
+import { AutoAttemptReportSchema, CookieSchema, DefenseSchema, DefensesSchema, ProxyErrorDetailsSchema, ProxyRequestEchoSchema, RecaptchaSchema, refusalShape } from "../wire.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
@@ -79,19 +80,21 @@ const AutoMetaSchema = z
     solved: z.boolean().optional().describe("True when a bot-defense was actively solved on the way to the content (vs. the target being open)."),
     attempts: z.number().optional().describe("Total fetch attempts made for this request."),
     credits: z.number().optional().describe("Total credits spent across all attempts."),
-  })
-  .catchall(z.unknown());
+    attemptsByEngine: z.object({ single: z.number().optional(), proxy: z.number().optional(), browser: z.number().optional() }).optional(),
+    browserRequests: z.number().optional(),
+    exitClass: z.enum(["standard", "premium"]).optional(),
+  });
 
 const AutoSessionSchema = z
   .object({
     proxy: z.string().optional().describe("Opaque base36 exit id of the session (e.g. `4DZ3VE`) - pass it to foura_single.proxy or foura_browser.proxy to replay through the same exit. Never a raw IP."),
-    cookies: z.unknown().optional().describe("Cookie objects accumulated by the winning session. For foura_single, serialize their name/value pairs into a Cookie header; pass the array directly to foura_browser.cookies."),
+    cookies: z.array(CookieSchema).optional().describe("Cookie objects accumulated by the winning session. For foura_single, serialize their name/value pairs into a Cookie header; pass the array directly to foura_browser.cookies."),
     userAgent: z.string().optional().describe("User-Agent used by the winning session. Send it as a User-Agent header to foura_single or as foura_browser.userAgent."),
-  })
-  .catchall(z.unknown());
+  });
 
 const autoOutputShape = {
   ...readableOutputShape,
+  ...refusalShape,
   status: z
     .number()
     .int()
@@ -112,6 +115,19 @@ const autoOutputShape = {
   size_bytes: z.number().int().optional().describe("Total offloaded body size in bytes"),
   error: z.string().optional().describe("Human-readable error message when the request could not deliver content within the budget."),
   attempts: z.number().optional().describe("Total attempts when the request failed (also present inside `meta`)."),
+  attemptReport: AutoAttemptReportSchema.optional(),
+  body: z.unknown().optional(),
+  cookies: z.array(CookieSchema).optional(),
+  userAgent: z.string().optional(),
+  defense: DefenseSchema.optional(),
+  defenses: DefensesSchema.optional(),
+  defenseSolved: z.boolean().optional(),
+  recaptcha: RecaptchaSchema.optional(),
+  proxy: z.string().optional(),
+  total_time: z.union([z.number(), z.string(), z.null()]).optional(),
+  total: z.number().optional(),
+  request: ProxyRequestEchoSchema.optional(),
+  details: z.union([ProxyErrorDetailsSchema, z.string()]).optional(),
   service: z.enum(["single", "proxy", "browser", "api", "auto"]).optional(),
   retryAfter: z.number().optional().describe("Seconds to wait before retrying a 429 or 503 response"),
   current: z
@@ -273,7 +289,7 @@ export function registerAutoTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.12.1 (auto)",
+          "User-Agent": "foura-mcp/0.12.2 (auto)",
         },
         body: JSON.stringify(upstreamBody),
         headersTimeout: 200_000,

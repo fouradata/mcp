@@ -1,5 +1,6 @@
 import { request } from "undici";
 import { z } from "zod";
+import { CookieSchema, DefensesSchema, RecaptchaSchema, refusalShape } from "../wire.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
@@ -76,58 +77,29 @@ const BrowserCookieInputSchema = z.object({
   domain: z.string().optional().describe("Cookie domain (e.g. .example.com). Omit to scope it to the navigated URL's host."),
 });
 
-const CdpCookieSchema = z
-  .object({
-    name: z.string(),
-    value: z.string(),
-    domain: z.string().optional(),
-    path: z.string().optional(),
-    expires: z.number().optional(),
-    size: z.number().optional(),
-    httpOnly: z.boolean().optional(),
-    secure: z.boolean().optional(),
-    session: z.boolean().optional(),
-    sameSite: z.string().optional(),
-  })
-  .catchall(z.unknown());
+const CdpCookieSchema = CookieSchema;
 
 const browserOutputShape = {
   ...readableOutputShape,
+  ...refusalShape,
+  details: z.string().optional(),
   status: z.number().int().optional().describe("HTTP status code from the target page. `0` indicates the navigation failed before any HTTP response (DNS / connection refused / timeout) - check the `error` field for the underlying reason."),
   headers: z
     .record(z.string(), z.unknown())
     .optional()
     .describe("Response headers as a flat key-value object. Values are typically strings but may be arrays for repeated headers."),
   body: z
-    .union([z.string(), z.record(z.string(), z.unknown())])
+    .unknown()
     .optional()
-    .describe("Fully-rendered page content. String HTML when content-type is HTML; object when the page returned JSON and it was auto-parsed. Field is named `body`, not `data`. Omitted when offloaded."),
+    .describe("Fully-rendered page content. String HTML when content-type is HTML; the parsed JSON value when the page returned JSON. Field is named `body`, not `data`. Omitted when offloaded."),
   cookies: z.array(CdpCookieSchema).optional().describe("Full cookie objects collected after navigation, including name, value, domain, path, expiry, and same-site settings."),
   userAgent: z.string().optional().describe("The User-Agent the browser session presented"),
-  defenses: z
-    .object({ present: z.array(z.string()), cleared: z.array(z.string()) })
+  defenses: DefensesSchema
     .optional()
     .describe("Anti-bot defenses seen on the page and those the browser cleared."),
   defenseSolved: z.boolean().optional().describe("True when the browser solved a defense; such a call costs more."),
   proxy: z.string().optional().describe("The exit the session used, when one was given."),
-  recaptcha: z
-    .object({
-      variant: z.string(),
-      outcome: z.enum(["passed", "refused"]),
-      ms: z.number(),
-      captchas: z.array(
-        z.object({
-          outcome: z.string(),
-          ms: z.number(),
-          presses: z.number(),
-          audio_rounds: z.number(),
-          more_asked: z.number(),
-          os_presses: z.number(),
-        }),
-      ),
-    })
-    .optional()
-    .describe("How a reCAPTCHA on the page was handled."),
+  recaptcha: RecaptchaSchema.optional().describe("How a reCAPTCHA on the page was handled."),
   offloaded_resource_uri: z.string().optional().describe("foura-mcp://payload/<uuid>. Pass this URI to resources/read to retrieve the offloaded body."),
   size_bytes: z.number().int().optional().describe("Total offloaded body size in bytes"),
   error: z.string().optional().describe("Human-readable error message"),
@@ -238,7 +210,7 @@ export function registerBrowserTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.12.1 (browser)",
+          "User-Agent": "foura-mcp/0.12.2 (browser)",
         },
         body: JSON.stringify(upstreamBody),
       });
