@@ -73,7 +73,31 @@ const SERP_FAILED = {
   search_parameters: SERP_FULL.search_parameters, search_metadata: SERP_FULL.search_metadata,
 };
 
+const PLAN = {
+  error: "Rate limit reached: 61 requests in the last minute, your plan allows 60.", reason: "plan_limit_rate", documentation: "https://foura.ai/prices",
+  limit_per_minute: 60, current_rate: 61, refused_last_minute: 3, cooldown: true, retry_after_seconds: 7,
+};
+const PLAN_FULL = {
+  error: "x", reason: "plan_limit_credits", documentation: "https://foura.ai/prices", used: 100, allowance: 100, retry_after_seconds: 60, resets_at: "2026-12-31T00:00:00.000Z",
+  limit: 5, in_flight: 5, limit_per_minute: 60, current_rate: 61, refused_last_minute: 1, cooldown: false, limit_per_day: 10, used_today: null, hard_stop: 500,
+  used_bytes: 1, limit_bytes: 2,
+};
+const CAPACITY = { error: "Service at capacity", status: 503, service: "api", retryAfter: 2, current: { concurrency: 9, rpm: 100 }, limits: { maxConcurrency: 8, maxRpm: 600 } };
+const BACKEND = { error: "Backend service unavailable", backend_status: 500, detail: "oops" };
+const UPSTREAM = { error: "Upstream unavailable", details: "socket hang up" };
+const TOOLS = ["foura_single", "foura_proxy", "foura_browser", "foura_auto", "foura_serp", "foura_send"];
+const REFUSALS = Object.fromEntries(TOOLS.flatMap((tool) => [
+  [`${tool} refused by the plan`, [tool, PLAN, 429]],
+  [`${tool} refused by the plan, every field`, [tool, PLAN_FULL, 403]],
+  [`${tool} refused at capacity`, [tool, CAPACITY, 503]],
+  [`${tool} when the backend fails`, [tool, BACKEND, 503]],
+  [`${tool} when the upstream is gone`, [tool, UPSTREAM, 502]],
+]));
+
 const SCENARIOS = {
+  ...REFUSALS,
+  "auto passes on the plan's refusal": ["foura_auto", { ...PLAN, status: 429, attemptReport: AUTO_REPORT, meta: META }],
+  "auto passes on a gateway error": ["foura_auto", { ...UPSTREAM, status: 502, meta: META }],
   "auto failed": ["foura_auto", { status: 403, error: "The target refused every attempt", attempts: 4, attemptReport: AUTO_REPORT, meta: META }],
   "auto refused before running": ["foura_auto", { status: 400, error: "private address" }],
   "auto session": ["foura_auto", {
@@ -116,6 +140,7 @@ const ARGS = {
   foura_browser: { url: "https://1.1.1.1/", format: "html" },
   foura_auto: { url: "https://1.1.1.1/", format: "html" },
   foura_serp: { q: "coffee" },
+  foura_send: { method: "POST", url: "https://1.1.1.1/", body: "a=1", format: "html" },
 };
 
 const CONTENT = new Set(["data", "body", "request.request.data"]);
@@ -124,11 +149,12 @@ let mockServer;
 let client;
 let schemas;
 let answer = {};
+let httpStatus = 200;
 
 before(async () => {
   mockServer = createServer(async (req, res) => {
     for await (const chunk of req) void chunk;
-    res.writeHead(200, { "content-type": "application/json", "x-foura-credits": "1", "x-foura-request-id": "req-strict-1" });
+    res.writeHead(httpStatus, { "content-type": "application/json", "x-foura-credits": "1", "x-foura-request-id": "req-strict-1" });
     res.end(JSON.stringify(answer));
   });
   await new Promise((resolve) => mockServer.listen(0, "127.0.0.1", resolve));
@@ -167,9 +193,10 @@ describe("strict published results, at every depth", () => {
     ["draft-07", new Ajv({ strict: false, validateFormats: false })],
     ["2020-12", new Ajv2020({ strict: false, validateFormats: false })],
   ];
-  for (const [name, [tool, body]] of Object.entries(SCENARIOS)) {
+  for (const [name, [tool, body, status]] of Object.entries(SCENARIOS)) {
     test(`${name}: a client that checks the result against the schema accepts it`, async () => {
       answer = body;
+      httpStatus = status ?? 200;
       const result = await client.callTool(tool, ARGS[tool]);
       assert.ok(result.structuredContent, getTextContent(result));
       assert.notEqual(result.structuredContent.code, "output_validation_failed", getTextContent(result));

@@ -1,6 +1,6 @@
 import { request } from "undici";
 import { z } from "zod";
-import { CookieSchema, DefensesSchema, RecaptchaSchema } from "../wire.js";
+import { CookieSchema, DefensesSchema, RecaptchaSchema, refusalShape } from "../wire.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
@@ -81,6 +81,8 @@ const CdpCookieSchema = CookieSchema;
 
 const browserOutputShape = {
   ...readableOutputShape,
+  ...refusalShape,
+  details: z.string().optional(),
   status: z.number().int().optional().describe("HTTP status code from the target page. `0` indicates the navigation failed before any HTTP response (DNS / connection refused / timeout) - check the `error` field for the underlying reason."),
   headers: z
     .record(z.string(), z.unknown())

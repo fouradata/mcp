@@ -120,3 +120,25 @@ export const RecaptchaSchema = z.object({
     )
     .optional(),
 });
+
+export const refusalShape = {
+  reason: z.string().optional().describe("The plan limit that refused the call, the same value as code."),
+  documentation: z.string().optional(),
+  used: z.number().optional(),
+  allowance: z.number().optional(),
+  retry_after_seconds: z.number().optional(),
+  resets_at: z.string().optional(),
+  limit: z.number().optional(),
+  in_flight: z.number().optional(),
+  limit_per_minute: z.number().optional(),
+  current_rate: z.number().optional(),
+  refused_last_minute: z.number().optional(),
+  cooldown: z.boolean().optional(),
+  limit_per_day: z.number().optional(),
+  used_today: z.number().nullable().optional(),
+  hard_stop: z.number().optional(),
+  used_bytes: z.number().optional(),
+  limit_bytes: z.number().optional(),
+  backend_status: z.number().optional(),
+  detail: z.string().optional(),
+};

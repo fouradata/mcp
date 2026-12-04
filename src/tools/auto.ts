@@ -1,6 +1,6 @@
 import { request } from "undici";
 import { z } from "zod";
-import { AutoAttemptReportSchema, CookieSchema, DefenseSchema, DefensesSchema, ProxyErrorDetailsSchema, ProxyRequestEchoSchema, RecaptchaSchema } from "../wire.js";
+import { AutoAttemptReportSchema, CookieSchema, DefenseSchema, DefensesSchema, ProxyErrorDetailsSchema, ProxyRequestEchoSchema, RecaptchaSchema, refusalShape } from "../wire.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
@@ -94,6 +94,7 @@ const AutoSessionSchema = z
 
 const autoOutputShape = {
   ...readableOutputShape,
+  ...refusalShape,
   status: z
     .number()
     .int()
@@ -126,7 +127,7 @@ const autoOutputShape = {
   total_time: z.union([z.number(), z.string(), z.null()]).optional(),
   total: z.number().optional(),
   request: ProxyRequestEchoSchema.optional(),
-  details: ProxyErrorDetailsSchema.optional(),
+  details: z.union([ProxyErrorDetailsSchema, z.string()]).optional(),
   service: z.enum(["single", "proxy", "browser", "api", "auto"]).optional(),
   retryAfter: z.number().optional().describe("Seconds to wait before retrying a 429 or 503 response"),
   current: z

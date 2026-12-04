@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
+import { refusalShape } from "../wire.js";
 import { storePayload, shouldOffload } from "../resources.js";
 import { readUpstreamMeta, planLimitCode, planRetryAfter, spendLabel } from "../upstream.js";
 
@@ -130,6 +131,11 @@ const AiOverviewSchema = z
   .describe("Google's AI Overview: text_blocks with citations, and sources.");
 
 const serpOutputShape = {
+  ...refusalShape,
+  details: z.string().optional(),
+  service: z.enum(["single", "proxy", "browser", "api", "serp"]).optional(),
+  current: z.object({ concurrency: z.number().optional(), rpm: z.number().optional() }).optional(),
+  limits: z.object({ maxConcurrency: z.number().optional(), maxRpm: z.number().optional() }).optional(),
   status: z.number().int().optional().describe("200 for an answer, otherwise the error's own status."),
   search_parameters: z
     .object({

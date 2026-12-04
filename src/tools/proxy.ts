@@ -1,6 +1,6 @@
 import { request } from "undici";
 import { z } from "zod";
-import { DefenseSchema, ProxyAttemptReportSchema, ProxyErrorDetailsSchema, ProxyRequestEchoSchema } from "../wire.js";
+import { DefenseSchema, ProxyAttemptReportSchema, ProxyErrorDetailsSchema, ProxyRequestEchoSchema, refusalShape } from "../wire.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
@@ -174,6 +174,7 @@ const AttemptReportSchema = ProxyAttemptReportSchema
 
 const proxyOutputShape = {
   ...readableOutputShape,
+  ...refusalShape,
   status: z.number().int().optional().describe("HTTP status code from the target (from the succeeding proxy attempt). `0` indicates every attempt failed before any HTTP response (DNS / connection refused / timeout) - check the `error` field for the underlying reason."),
   headers: z
     .union([z.array(ProxyResponseHeadersSchema), z.string(), z.record(z.string(), z.unknown())])
@@ -224,7 +225,7 @@ const proxyOutputShape = {
     .object({ maxConcurrency: z.number().optional(), maxRpm: z.number().optional() })
     .optional(),
   request: ProxyRequestEchoSchema.optional(),
-  details: ProxyErrorDetailsSchema.optional(),
+  details: z.union([ProxyErrorDetailsSchema, z.string()]).optional(),
   credits: z.number().optional().describe("Credits this call spent. Reported on failures too: the work was done either way."),
   request_id: z.string().optional().describe("FourA's id for this call, for a support request."),
   code: z.string().optional().describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. no_eligible_proxy means the strict exitCountries scope had no match. Keep that scope and retry later; do not propose or perform an unscoped fallback. A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),

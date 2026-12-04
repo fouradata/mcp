@@ -1,6 +1,6 @@
 import { request } from "undici";
 import { z } from "zod";
-import { DefenseSchema } from "../wire.js";
+import { DefenseSchema, refusalShape } from "../wire.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
@@ -80,6 +80,8 @@ const DefenseOutputSchema = DefenseSchema
 
 export const singleOutputShape = {
   ...readableOutputShape,
+  ...refusalShape,
+  details: z.string().optional(),
   status: z.number().int().optional().describe("HTTP status code from the target. `0` indicates the request failed before any HTTP response (DNS failure, connection refused, timeout) - check the `error` field for the underlying reason."),
   headers: z
     .union([z.array(ResponseHeadersSchema), z.string(), z.record(z.string(), z.unknown())])
