@@ -77,33 +77,159 @@ const serpInputShape = {
     .describe("Claude gets a result of 40 KB+ as a resource_link (read offloaded_resource_uri via resources/read); other clients inline. true: link from 20 KB; false: inline."),
 };
 
-const OrganicResultSchema = z
+const str = () => z.string().optional();
+const nstr = () => z.string().nullable().optional();
+const num = () => z.number().optional();
+const bool = () => z.boolean().optional();
+
+const OrganicResultSchema = z.object({
+  position: num(),
+  page_position: num(),
+  title: str(),
+  link: nstr().describe("Where the result leads; null when it could not be resolved."),
+  redirect_link: str(),
+  displayed_link: nstr(),
+  source: nstr(),
+  snippet: nstr(),
+  date: nstr(),
+  missing_terms: z.array(z.string()).optional(),
+  in_scope: z.boolean().nullable().optional(),
+});
+
+const AioSourceSchema = z.object({ source: nstr(), title: nstr(), snippet: nstr(), link: nstr(), redirect_link: nstr(), cited: bool() });
+
+const AioCitationSchema = z.object({
+  source: nstr(),
+  link: nstr(),
+  redirect_link: nstr(),
+  more_sources: num(),
+  sources: z.array(AioSourceSchema).optional(),
+  sources_complete: bool(),
+});
+
+const AiOverviewSchema = z
   .object({
-    position: z.number().optional(),
-    title: z.string().optional(),
-    link: z.string().nullable().optional().describe("Where the result leads; null when it could not be resolved."),
-    snippet: z.string().nullable().optional(),
-    source: z.string().nullable().optional(),
-    date: z.string().nullable().optional(),
+    text_blocks: z
+      .array(
+        z.object({
+          type: str(),
+          text: str(),
+          items: z.array(z.string()).optional(),
+          citations: z.array(AioCitationSchema).optional(),
+          item_citations: z.array(z.array(AioCitationSchema)).optional(),
+        }),
+      )
+      .optional(),
+    sources: z.array(AioSourceSchema).optional(),
+    product_cards: z.array(z.object({ source: nstr(), title: nstr(), snippet: nstr() })).optional(),
+    citations_complete: bool(),
+    truncated: bool(),
+    loaded: str(),
+    links_unresolved: num(),
   })
-  .passthrough();
+  .describe("Google's AI Overview: text_blocks with citations, and sources.");
 
 const serpOutputShape = {
   status: z.number().int().optional().describe("200 for an answer, otherwise the error's own status."),
-  search_parameters: z.record(z.string(), z.unknown()).optional().describe("The request as applied; boost is the value sent."),
-  search_metadata: z.record(z.string(), z.unknown()).optional().describe("id (the request id), took_ms and google_url."),
+  search_parameters: z
+    .object({
+      q: str(),
+      country: str(),
+      language: str(),
+      page: num(),
+      filter: num(),
+      boost: num(),
+      freshness: str(),
+      verbatim: bool(),
+      surface: str(),
+      ai_overview: bool(),
+      exitState: str(),
+      exitCity: str(),
+      exitAsn: str(),
+      exitOs: str(),
+      tbs: str(),
+      udm: str(),
+      google_q: str(),
+    })
+    .optional()
+    .describe("The request as applied; boost is the value sent."),
+  search_metadata: z
+    .object({ id: str(), took_ms: num(), session: str(), attempts: num(), credits: num(), google_url: str() })
+    .optional()
+    .describe("id (the request id), took_ms and google_url."),
   search_information: z
     .object({
-      organic_results_state: z.string().optional(),
+      organic_results_state: str(),
       next_page: z.number().int().nullable().optional().describe("Pass it as page for the next results; null when there is none."),
-      query_rewritten: z.boolean().optional(),
-      answered_query: z.string().optional(),
-      ai_overview_state: z.string().optional(),
+      google_has_next: bool(),
+      end_reason: nstr(),
+      omitted_similar_results: bool(),
+      organic_results_tab: str(),
+      links_unresolved: num(),
+      ai_overview_state: str(),
+      query_rewritten: bool(),
+      answered_query: str(),
+      site_scope: z
+        .object({ sites: z.array(z.string()).optional(), in_scope: num(), out_of_scope: num(), unknown: num(), retried_on_fresh_session: bool() })
+        .optional(),
     })
-    .passthrough()
     .optional(),
   organic_results: z.array(OrganicResultSchema).optional().describe("The results, in Google's order."),
-  ai_overview: z.unknown().optional().describe("Google's AI Overview: text_blocks with citations, and sources."),
+  rewritten_query_results: z.array(OrganicResultSchema).optional(),
+  ai_overview: AiOverviewSchema.optional(),
+  ads: z
+    .array(
+      z.object({
+        position: num(),
+        block: str(),
+        title: str(),
+        link: nstr(),
+        displayed_link: nstr(),
+        domain: nstr(),
+        advertiser: nstr(),
+        description: nstr(),
+        sitelinks: z.array(z.object({ title: str(), link: nstr(), description: nstr() })).optional(),
+      }),
+    )
+    .optional(),
+  shopping_ads: z.array(z.object({ position: num(), price: nstr(), merchant: nstr(), domain: nstr() })).optional(),
+  related_searches: z.array(z.string()).optional(),
+  people_also_ask: z.array(z.string()).optional(),
+  local_results: z
+    .array(
+      z.object({
+        position: num(),
+        title: str(),
+        rating: z.number().nullable().optional(),
+        reviews: nstr(),
+        place_id: nstr(),
+        details: z.array(z.string()).optional(),
+      }),
+    )
+    .optional(),
+  knowledge_graph: z
+    .object({
+      title: str(),
+      subtitle: nstr(),
+      description: nstr(),
+      attributes: z.array(z.object({ key: str(), label: nstr(), value: str() })).optional(),
+    })
+    .nullable()
+    .optional(),
+  top_stories: z
+    .array(
+      z.object({
+        position: num(),
+        title: str(),
+        source: nstr(),
+        link: nstr(),
+        redirect_link: nstr(),
+        published_at: z.number().nullable().optional(),
+      }),
+    )
+    .optional(),
+  html: str(),
+  ai_overview_html: str(),
   error: z.string().optional(),
   credits: z.number().optional(),
   request_id: z.string().optional().describe("FourA's id for this call, for a support request."),
@@ -173,14 +299,14 @@ export function registerSerpTool(server: McpServer): void {
         "gets result addresses faster and counts as two. A failed search counts nothing, and a refusal " +
         "by your own plan arrives as plan_limit_serp with retryAfter.",
       inputSchema: dialectNeutral(z.object(serpInputShape)),
-      outputSchema: dialectNeutral(z.object(serpOutputShape).passthrough()),
+      outputSchema: dialectNeutral(z.object(serpOutputShape)),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
         openWorldHint: true,
       },
     },
-    async (input, ctx) => guardHandler(z.object(serpOutputShape).passthrough(), async () => {
+    async (input, ctx) => guardHandler(z.object(serpOutputShape), async () => {
       const { offload_large, ...rest } = input;
       const upstreamBody = { ...rest, timeout_ms: rest.timeout_ms ?? DEFAULT_TIMEOUT_MS };
 

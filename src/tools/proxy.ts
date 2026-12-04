@@ -1,5 +1,6 @@
 import { request } from "undici";
 import { z } from "zod";
+import { DefenseSchema, ProxyAttemptReportSchema, ProxyErrorDetailsSchema, ProxyRequestEchoSchema } from "../wire.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
@@ -163,26 +164,11 @@ const ProxyResponseHeadersSchema = z
   })
   .catchall(z.union([z.string(), z.array(z.string())]));
 
-const DefenseSchema = z
-  .object({
-    solved: z.boolean().optional().describe("True when the check was met and `data` is the real page."),
-  })
-  .catchall(z.unknown())
+const DefenseOutputSchema = DefenseSchema
   .optional()
   .describe("Present when the target ran a bot check. When solved is false the body may be a challenge page: retry with a different browser, os, or version, or move to foura_browser.");
 
-const AttemptReportSchema = z
-  .object({
-    total: z.number().int().optional(),
-    noResponse: z.number().int().optional(),
-    defense: z.number().int().optional(),
-    contentRejected: z.number().int().optional(),
-    statusRejected: z.number().int().optional(),
-    other: z.number().int().optional(),
-    vendors: z.array(z.string()).optional(),
-    profilesTried: z.array(z.string()).optional(),
-    summary: z.string().optional(),
-  })
+const AttemptReportSchema = ProxyAttemptReportSchema
   .optional()
   .describe("Why a failed rotation ran out of tries. Read `summary` first. Counts over `total` attempts: noResponse (the exit never answered), defense (a bot check was recognised, named in `vendors`), contentRejected (HTTP 200, no bot check, rejected only by your validate.data), statusRejected (rejected by your validate.status), other. `profilesTried` lists the browsers sent, `default` meaning the request went out as written. High contentRejected means the pages arrived and your own rule threw them away: fetch once with foura_single and no validate, then rewrite it.");
 
@@ -198,7 +184,7 @@ const proxyOutputShape = {
     .union([z.number(), z.string(), z.null()])
     .optional()
     .describe("Per-attempt wall-clock duration of the succeeding inner request"),
-  defense: DefenseSchema,
+  defense: DefenseOutputSchema,
   proxy: z
     .string()
     .optional()
@@ -237,13 +223,8 @@ const proxyOutputShape = {
   limits: z
     .object({ maxConcurrency: z.number().optional(), maxRpm: z.number().optional() })
     .optional(),
-  request: z.unknown().optional().describe("Echoed PrRequest from upstream PrResponseError"),
-  details: z
-    .object({
-      exitCountries: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1),
-    })
-    .optional()
-    .describe("Structured no_eligible_proxy context containing the normalized requested country scope. Preserve this scope and retry later. Do not propose or perform an unscoped fallback; change it only after the user explicitly changes the requirement."),
+  request: ProxyRequestEchoSchema.optional(),
+  details: ProxyErrorDetailsSchema.optional(),
   credits: z.number().optional().describe("Credits this call spent. Reported on failures too: the work was done either way."),
   request_id: z.string().optional().describe("FourA's id for this call, for a support request."),
   code: z.string().optional().describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. no_eligible_proxy means the strict exitCountries scope had no match. Keep that scope and retry later; do not propose or perform an unscoped fallback. A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),

@@ -1,5 +1,6 @@
 import { request } from "undici";
 import { z } from "zod";
+import { DefenseSchema } from "../wire.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { getApiKey } from "../auth.js";
 import { dialectNeutral } from "../schema.js";
@@ -73,11 +74,7 @@ const ResponseHeadersSchema = z
   })
   .catchall(z.union([z.string(), z.array(z.string())]));
 
-const DefenseSchema = z
-  .object({
-    solved: z.boolean().optional().describe("True when the check was met and `data` is the real page."),
-  })
-  .catchall(z.unknown())
+const DefenseOutputSchema = DefenseSchema
   .optional()
   .describe("Present when the target ran a bot check. When solved is false the body may be a challenge page: retry with a different browser, os, or version, or move to foura_proxy or foura_browser.");
 
@@ -96,7 +93,7 @@ export const singleOutputShape = {
     .union([z.number(), z.string(), z.null()])
     .optional()
     .describe("Wall-clock request duration in seconds. Number when present; string in some variants; null when the request never started."),
-  defense: DefenseSchema,
+  defense: DefenseOutputSchema,
   proxy: z.string().optional().describe("The exit the request used, when one was given."),
   offloaded_resource_uri: z.string().optional().describe("foura-mcp://payload/<uuid>. Pass this URI to resources/read to retrieve the offloaded body."),
   size_bytes: z.number().int().optional().describe("Total offloaded body size in bytes"),
