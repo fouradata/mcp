@@ -141,11 +141,11 @@ app.post(
       const resolved = await resolveOAuth(apiKey);
       if (!resolved.ok) {
         if (resolved.reason === "invalid_token") {
-          jsonRpcError(res, 401, -32001, "This FourA connection is no longer valid. Connect FourA again.", {
+          jsonRpcError(res, 401, -32001, "This 4A connection is no longer valid. Connect 4A again.", {
             "WWW-Authenticate": wwwAuthenticate(OAUTH, "invalid_token"),
           });
         } else {
-          jsonRpcError(res, 503, -32000, "FourA could not check this connection right now. Try again in a few seconds.", { "Retry-After": "5" });
+          jsonRpcError(res, 503, -32000, "4A could not check this connection right now. Try again in a few seconds.", { "Retry-After": "5" });
         }
         return;
       }

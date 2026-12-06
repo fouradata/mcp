@@ -1,14 +1,14 @@
 <!-- mcp-name: ai.foura/mcp -->
 <p align="center">
-  <a href="https://foura.ai/mcp"><img src="https://foura.ai/logo/avatars/4a-transparent-indigo-512.png" width="96" alt="FourA"></a>
+  <a href="https://foura.ai/mcp"><img src="https://foura.ai/logo/avatars/4a-transparent-indigo-512.png" width="96" alt="4A (FourA)"></a>
 </p>
 
-<h1 align="center">FourA MCP</h1>
+<h1 align="center">4A MCP</h1>
 
 <p align="center"><strong>Reliable web access for AI agents.</strong></p>
 
 <p align="center">
-  Give your agent a public URL. FourA returns the content, whether the page needs a fast HTTP request,
+  Give your agent a public URL. 4A (FourA) returns the content, whether the page needs a fast HTTP request,
   proxy rotation, or a full browser session.
 </p>
 
@@ -16,9 +16,9 @@
   <a href="https://www.npmjs.com/package/@fouradata/mcp"><img src="https://img.shields.io/npm/v/@fouradata/mcp?logo=npm&color=cb3837" alt="npm version"></a>
   <a href="https://www.npmjs.com/package/@fouradata/mcp"><img src="https://img.shields.io/badge/supply_chain-provenance_signed-2ea44f?logo=npm" alt="npm provenance"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/npm/l/@fouradata/mcp?color=2ea44f" alt="MIT license"></a>
-  <a href="https://glama.ai/mcp/servers/fouradata/mcp"><img src="https://glama.ai/mcp/servers/fouradata/mcp/badges/score.svg" alt="FourA MCP score on Glama"></a>
-  <a href="https://tdqs.dev/reports/gjoo2tatp7"><img src="https://tdqs.dev/reports/gjoo2tatp7/badge.svg" alt="Tool Definition Quality Score for FourA MCP"></a>
-  <a href="https://smithery.ai/servers/foura/mcp"><img src="https://img.shields.io/badge/Smithery-listed-6e56cf" alt="FourA on Smithery"></a>
+  <a href="https://glama.ai/mcp/servers/fouradata/mcp"><img src="https://glama.ai/mcp/servers/fouradata/mcp/badges/score.svg" alt="4A MCP score on Glama"></a>
+  <a href="https://tdqs.dev/reports/gjoo2tatp7"><img src="https://tdqs.dev/reports/gjoo2tatp7/badge.svg" alt="Tool Definition Quality Score for 4A MCP"></a>
+  <a href="https://smithery.ai/servers/foura/mcp"><img src="https://img.shields.io/badge/Smithery-listed-6e56cf" alt="4A on Smithery"></a>
   <a href="https://mcpservers.org/servers/fouradata/mcp"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org"></a>
 </p>
 
@@ -30,7 +30,7 @@ Start with `foura_auto`: one URL in, typed content out. It chooses the appropria
 
 The included workflows cover product extraction, article cleanup, price monitoring, endpoint checks, and bulk URL fetching.
 
-Use it from Claude Desktop, Claude Code, Cursor, Windsurf, VS Code, or any MCP client. Run the npm package locally or connect to the hosted Streamable HTTP endpoint with the same FourA API key. Both speak MCP protocol revision 2026-07-28 and the earlier revisions back to 2024-10-07, so newer and older clients connect the same way.
+Use it from Claude Desktop, Claude Code, Cursor, Windsurf, VS Code, or any MCP client. Run the npm package locally or connect to the hosted Streamable HTTP endpoint with the same 4A API key. Both speak MCP protocol revision 2026-07-28 and the earlier revisions back to 2024-10-07, so newer and older clients connect the same way.
 
 **[Get an API key](https://foura.ai/dashboard/#api-keys) | [Read the MCP docs](https://foura.ai/docs/mcp/server) | [See the package on npm](https://www.npmjs.com/package/@fouradata/mcp)**
 
@@ -78,9 +78,9 @@ Restart the client and `foura_auto`, `foura_single`, `foura_proxy`, `foura_brows
 
 1. In claude.ai, add a custom connector (Customize > Connectors > Add custom connector) with the URL `https://mcp.foura.ai/mcp`.
 2. Under Authentication choose **Sign in now**, and under OAuth client **Use Claude's published identity**.
-3. Sign in to FourA, choose the API key the connector uses and whether Claude may send data to sites, then **Allow**.
+3. Sign in to 4A, choose the API key the connector uses and whether Claude may send data to sites, then **Allow**.
 
-The connector then works in claude.ai, Claude Desktop and the Claude mobile app. You can disconnect it any time under Connected apps in the FourA dashboard. In Claude Code, `claude mcp add --transport http foura https://mcp.foura.ai/mcp` and then `/mcp` signs in the same way.
+The connector then works in claude.ai, Claude Desktop and the Claude mobile app. You can disconnect it any time under Connected apps in the 4A dashboard. In Claude Code, `claude mcp add --transport http foura https://mcp.foura.ai/mcp` and then `/mcp` signs in the same way.
 
 ## Quick Start - hosted (Streamable HTTP)
 
@@ -116,7 +116,7 @@ For Claude Desktop, use the stdio config above. You can also bridge the hosted e
 
 `foura_auto` is the **default** - give it a URL and it returns the content, choosing the fetch method for you. Three more give you direct control over HTTP, proxy rotation, and browser rendering, `foura_serp` searches Google, `foura_send` sends data to a site, and `foura_next_part` reads the rest of a long page.
 
-The tools that read are marked `readOnlyHint: true` and take only GET, HEAD or OPTIONS. `foura_send` is the one tool that sends data (POST, PUT, PATCH, DELETE) and is marked `readOnlyHint: false` and `destructiveHint: true`, so a client can ask before it runs. All of them except `foura_next_part`, which only reads what FourA already stored, are `openWorldHint: true` per the [MCP specification](https://modelcontextprotocol.io/specification).
+The tools that read are marked `readOnlyHint: true` and take only GET, HEAD or OPTIONS. `foura_send` is the one tool that sends data (POST, PUT, PATCH, DELETE) and is marked `readOnlyHint: false` and `destructiveHint: true`, so a client can ask before it runs. All of them except `foura_next_part`, which only reads what 4A already stored, are `openWorldHint: true` per the [MCP specification](https://modelcontextprotocol.io/specification).
 
 Every successful response carries a one-line summary followed by the result in `content`, and the same result as a typed `structuredContent` object validated against the tool's `outputSchema`, so a client that reads only the text gets the same data.
 
@@ -307,30 +307,30 @@ Every error a tool returns itself (`isError: true`) carries a `structuredContent
 }
 ```
 
-`service` is the FourA service that handled the call: the tool's name without `foura_`, and `single` on `foura_send`. `foura_next_part` only reads what FourA already stored, so its errors carry `code` and `error` alone. Arguments that a tool's own input schema rejects are the one exception to the envelope: they come back as text only, starting `Input validation error`, with no `code`.
+`service` is the 4A service that handled the call: the tool's name without `foura_`, and `single` on `foura_send`. `foura_next_part` only reads what 4A already stored, so its errors carry `code` and `error` alone. Arguments that a tool's own input schema rejects are the one exception to the envelope: they come back as text only, starting `Input validation error`, with no `code`.
 
-Where the upstream returned a status, you also get `status` (HTTP code) and on rate-limit / capacity errors the FourA API envelope adds `retryAfter`, `current.{concurrency, rpm}`, `limits.{maxConcurrency, maxRpm}`.
+Where the upstream returned a status, you also get `status` (HTTP code) and on rate-limit / capacity errors the 4A API envelope adds `retryAfter`, `current.{concurrency, rpm}`, `limits.{maxConcurrency, maxRpm}`.
 
 The text of a failed call ends with a line `Code: <code>.` and, for a plan limit, a refused key, a strict country scope or a temporary refusal, one sentence on what to do next, so a client that shows the model only the text still gets the code.
 
 | `code` | When | Retry safe? |
 |---|---|---|
 | `ssrf_blocked` | The target is a private or reserved address, the URL is not http(s), or its host name did not resolve | No - only public URLs work |
-| `upstream_non_json` | FourA's API answered with a body that is not JSON | Maybe - investigate |
+| `upstream_non_json` | 4A's API answered with a body that is not JSON | Maybe - investigate |
 | `output_validation_failed` | The response did not match the tool's `outputSchema`, or the call could not run at all (no API key configured, API unreachable) | Maybe - check the setup, then report |
-| `bad_request` (400) | FourA's API rejected the arguments, the URL points at FourA's own API, the URL has an unencoded space, or `proxy` names an exit the call cannot use. Nothing is fetched or charged | No - fix the arguments |
-| `auth_failed` (401) | The FourA API key is missing, invalid, or deactivated (not the target site's credentials) | No - fix the FourA key |
+| `bad_request` (400) | 4A's API rejected the arguments, the URL points at 4A's own API, the URL has an unencoded space, or `proxy` names an exit the call cannot use. Nothing is fetched or charged | No - fix the arguments |
+| `auth_failed` (401) | The 4A API key is missing, invalid, or deactivated (not the target site's credentials) | No - fix the 4A key |
 | `forbidden` (403) | The target answered 403 and your `validate` rejected it | No, or switch to `foura_proxy` |
 | `not_found` (404) | The target or endpoint does not exist; on `foura_next_part`, the page is no longer stored | No |
 | `rate_limited` (429) | The platform's shared per-minute allowance, or a 429 from the target that your `validate` rejected | Yes - wait `retryAfter`, otherwise back off |
 | `at_capacity` (503) | The concurrency cap, or the service is switched off for maintenance | Yes - wait `retryAfter` |
 | `service_disabled` (503) | Reserved: maintenance arrives as `at_capacity`, a tool your plan lacks as `plan_limit_feature` | Contact support |
 | `service_unavailable` (503) | Another 503 from upstream | Yes - short backoff |
-| `upstream_error` (`>=500` or 0) | The target answered with a server error or never answered, or FourA's service did not answer in time | Yes - exponential backoff |
+| `upstream_error` (`>=500` or 0) | The target answered with a server error or never answered, or 4A's service did not answer in time | Yes - exponential backoff |
 | `upstream_client_error` (4xx) | Another 4xx | Usually no |
 | `upstream_unknown` | The request ran but produced no accepted answer: on `foura_single` the target never answered; on any tool your `validate` rejected a 2xx or 3xx | Investigate `status` and `error` |
 | `no_eligible_proxy` | No proxy matches the strict `exitCountries` scope | Retry later; change the scope only on purpose |
-| `plan_limit_*` (403/429) | Your own FourA plan refused the call, not the target | Only `retryAfter` clears it - see below |
+| `plan_limit_*` (403/429) | Your own 4A plan refused the call, not the target | Only `retryAfter` clears it - see below |
 
 A `plan_limit_` code names which of your plan's limits refused the call: `credits`, `bandwidth`, `rate`, `concurrency`, `browser_daily`, `premium`, `feature`, or `serp` (searches). It is not the target blocking you, so retrying the same work through another tool spends the rest of the allowance for nothing. Wait out `retryAfter` where there is one, or change the plan.
 
@@ -341,7 +341,7 @@ LLM agents can read `code` directly for retry logic without parsing prose. Every
 Beside the tool's own fields, each result reports what the call cost and how to trace it:
 
 - `credits` - credits this call spent, on failures as well, because the work was done either way;
-- `request_id` - FourA's id for the call. Quote it in a support request;
+- `request_id` - 4A's id for the call. Quote it in a support request;
 - `exitClass` - `premium` when a premium exit served the call. On `foura_single` and `foura_browser` that happens when `proxy` replays a premium exit that `foura_proxy` or `foura_auto` found; on `foura_proxy` and `foura_auto` it is reported whenever the request named an `exitClass`.
 
 ## Combining the tools - reuse the same exit
@@ -389,9 +389,9 @@ Only the API key that created an offloaded resource can read it back.
 ## Limits and responsible use
 
 - **Private targets are refused.** Requests to private or reserved addresses are blocked at the MCP layer. Only public-internet hosts are forwarded.
-- **Rate limits** are enforced by the FourA API per service. Concurrency + RPM. Details at [foura.ai/docs/api/rate-limits](https://foura.ai/docs/api/rate-limits).
+- **Rate limits** are enforced by the 4A API per service. Concurrency + RPM. Details at [foura.ai/docs/api/rate-limits](https://foura.ai/docs/api/rate-limits).
 
-Use FourA only for public content you are authorized to access and in accordance with the target site's terms and applicable law.
+Use 4A only for public content you are authorized to access and in accordance with the target site's terms and applicable law.
 
 ## Run it yourself
 
@@ -402,7 +402,7 @@ Configurable environment:
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `3076` | HTTP listen port |
-| `FOURA_API_BASE` | `https://api.foura.ai/api` | Upstream FourA REST base URL |
+| `FOURA_API_BASE` | `https://api.foura.ai/api` | Upstream 4A REST base URL |
 | `FOURA_MCP_PAYLOADS_DIR` | `/data/payloads` | Where offloaded responses are cached on disk |
 
 See [DEVELOPMENT.md](./DEVELOPMENT.md) for the local build and test workflow.
@@ -413,7 +413,7 @@ MIT. See [`LICENSE`](./LICENSE).
 
 ## Links
 
-- FourA (web scraping API): <https://foura.ai>
+- 4A (web scraping API): <https://foura.ai>
 - MCP server page: <https://foura.ai/mcp>
 - Source (GitHub): <https://github.com/fouradata/mcp>
 - npm package: <https://www.npmjs.com/package/@fouradata/mcp>

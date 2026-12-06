@@ -1,10 +1,10 @@
 {
   "name": "foura",
-  "displayName": "FourA",
+  "displayName": "4A",
   "version": "1.2.0",
-  "description": "Live web data for Claude: read any public page through smart HTTP, rotating proxies or a full browser, follow a page's own API, and search Google, signed in with your FourA account.",
+  "description": "Live web data for Claude: read any public page through smart HTTP, rotating proxies or a full browser, follow a page's own API, and search Google, signed in with your 4A (FourA) account.",
   "author": {
-    "name": "FourA",
+    "name": "4A",
     "url": "https://foura.ai"
   },
   "homepage": "https://foura.ai/docs/mcp/server",

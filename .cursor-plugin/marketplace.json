@@ -1,10 +1,10 @@
 {
   "name": "fouradata",
   "owner": {
-    "name": "FourA"
+    "name": "4A"
   },
   "metadata": {
-    "description": "FourA plugins: live web data and Google search through the FourA MCP server."
+    "description": "4A (FourA) plugins: live web data and Google search through the 4A MCP server."
   },
   "plugins": [
     {

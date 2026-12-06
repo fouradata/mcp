@@ -110,8 +110,8 @@ describe("foura_serp", () => {
     assert.equal(result.isError, true);
     assert.equal(result.structuredContent.code, "plan_limit_serp");
     assert.equal(result.structuredContent.retryAfter, 86400);
-    assert.match(getTextContent(result), /FourA serp error 429: Search limit reached.* · retry 86400s · request req-serp-2$/m);
-    assert.match(getTextContent(result), /\nCode: plan_limit_serp\. Your FourA plan refused this call, not the site\. It allows more in 86400 s\. Plans: https:\/\/foura\.ai\/prices\. Do not retry the same work through another tool\.$/);
+    assert.match(getTextContent(result), /4A serp error 429: Search limit reached.* · retry 86400s · request req-serp-2$/m);
+    assert.match(getTextContent(result), /\nCode: plan_limit_serp\. Your 4A plan refused this call, not the site\. It allows more in 86400 s\. Plans: https:\/\/foura\.ai\/prices\. Do not retry the same work through another tool\.$/);
   });
 
   test("Google refusing a search is rate_limited, not a plan limit", async () => {

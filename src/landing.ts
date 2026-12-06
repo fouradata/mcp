@@ -1,11 +1,11 @@
 export const LANDING_REDIRECT = "https://foura.ai/mcp";
 
-export const LLMS_TXT = `# FourA MCP server
+export const LLMS_TXT = `# 4A MCP server
 
-> Live web data for AI agents: read any public page through smart HTTP, rotating proxies or a full browser, follow a page's API, search Google, and send data with a separate tool. Seven tools, six prompts, one API key. Hosted at https://mcp.foura.ai/mcp (Streamable HTTP) and on npm as @fouradata/mcp (local stdio).
+> Live web data for AI agents from 4A (FourA, foura.ai): read any public page through smart HTTP, rotating proxies or a full browser, follow a page's API, search Google, and send data with a separate tool. Seven tools, six prompts, one API key. Hosted at https://mcp.foura.ai/mcp (Streamable HTTP) and on npm as @fouradata/mcp (local stdio).
 
 ## Connect
-- Hosted (Streamable HTTP): https://mcp.foura.ai/mcp. Sign in with your FourA account (claude.ai, Claude Desktop, Claude mobile, Claude Code), or send the header "Authorization: Bearer pk_live_..."
+- Hosted (Streamable HTTP): https://mcp.foura.ai/mcp. Sign in with your 4A account (claude.ai, Claude Desktop, Claude mobile, Claude Code), or send the header "Authorization: Bearer pk_live_..."
 - Local (stdio): npx -y @fouradata/mcp with env FOURA_API_KEY
 - Get an API key: https://foura.ai/dashboard#api-keys
 - Setup for each client: https://foura.ai/mcp

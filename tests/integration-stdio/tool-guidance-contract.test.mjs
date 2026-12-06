@@ -50,10 +50,10 @@ describe("tools/list workflow guidance", () => {
     assert.match(text, /foura_browser/);
   });
 
-  test("every auth_failed code points to the FourA API key", () => {
+  test("every auth_failed code points to the 4A API key", () => {
     for (const tool of tools.filter((t) => t.name !== "foura_next_part")) {
       const codeDescription = tool.outputSchema?.properties?.code?.description ?? "";
-      assert.match(codeDescription, /auth_failed.*FourA API key/i, `${tool.name} auth guidance`);
+      assert.match(codeDescription, /auth_failed.*4A API key/i, `${tool.name} auth guidance`);
       assert.match(codeDescription, /not target-site credentials/i, `${tool.name} credential boundary`);
     }
   });

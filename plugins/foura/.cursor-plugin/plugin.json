@@ -1,9 +1,9 @@
 {
   "name": "foura",
   "version": "1.1.0",
-  "description": "Live web data: read any public page through smart HTTP, rotating proxies or a full browser, follow a page's own API, search Google, and send data to a site with a separate tool, all with one FourA API key.",
+  "description": "Live web data: read any public page through smart HTTP, rotating proxies or a full browser, follow a page's own API, search Google, and send data to a site with a separate tool, all with one 4A (FourA) API key.",
   "author": {
-    "name": "FourA"
+    "name": "4A"
   },
   "homepage": "https://foura.ai/docs/mcp/server",
   "repository": "https://github.com/fouradata/mcp",
@@ -15,8 +15,8 @@
     "properties": {
       "FOURA_API_KEY": {
         "type": "string",
-        "title": "FourA API key",
-        "description": "Your FourA API key (pk_live_...). Create one at https://foura.ai/dashboard#api-keys"
+        "title": "4A API key",
+        "description": "Your 4A API key (pk_live_...). Create one at https://foura.ai/dashboard#api-keys"
       }
     },
     "required": ["FOURA_API_KEY"]

@@ -100,7 +100,7 @@ describe("foura_send", () => {
     enqueue({ error: "Rate limit exceeded", retryAfter: 3 }, { status: 429 });
     const result = await client.callTool("foura_send", { method: "DELETE", url: "https://1.1.1.1/orders/7" });
     assert.equal(result.isError, true);
-    assert.match(getTextContent(result), /^FourA send error 429/);
+    assert.match(getTextContent(result), /^4A send error 429/);
   });
 
   test("a private target is refused before any request", async () => {

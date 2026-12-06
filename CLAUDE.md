@@ -1,4 +1,4 @@
-# Using the FourA MCP with Claude
+# Using the 4A MCP with Claude
 
 Setup notes specific to Claude Desktop, Claude Code, and the Claude API. For the full tool and
 prompt reference see [README.md](./README.md) and [AGENTS.md](./AGENTS.md).
@@ -20,7 +20,7 @@ claude mcp add --transport http foura https://mcp.foura.ai/mcp --header "Authori
 
 Add a custom connector in claude.ai (Customize > Connectors > Add custom connector) with the URL
 `https://mcp.foura.ai/mcp`. Choose **Sign in now** and **Use Claude's published identity**, sign in
-to FourA, pick the API key and whether Claude may send data, then Allow. The connector is then
+to 4A (FourA), pick the API key and whether Claude may send data, then Allow. The connector is then
 available in claude.ai, Claude Desktop and the Claude mobile app. In Claude Code the same sign-in
 works with `claude mcp add --transport http foura https://mcp.foura.ai/mcp` and then `/mcp`.
 
@@ -56,4 +56,4 @@ it returns the page, choosing the fetch method for you.
 
 ---
 
-FourA: https://foura.ai | MCP server: https://foura.ai/mcp | Docs: https://foura.ai/docs/mcp/server
+4A: https://foura.ai | MCP server: https://foura.ai/mcp | Docs: https://foura.ai/docs/mcp/server

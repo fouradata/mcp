@@ -62,7 +62,7 @@ function declaredPlanLimits() {
   const found = new Set();
   const definitions = JSON.stringify(tools);
   for (const m of definitions.matchAll(/plan_limit_([a-z]+(?:_[a-z]+)*)/g)) found.add(m[1]);
-  for (const m of definitions.matchAll(/plan_limit_\* code is the caller's own FourA plan refusing \(([^)]*)\)/g)) {
+  for (const m of definitions.matchAll(/plan_limit_\* code is the caller's own 4A plan refusing \(([^)]*)\)/g)) {
     for (const name of m[1].split(",")) found.add(name.trim());
   }
   return found;

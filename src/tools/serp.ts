@@ -238,11 +238,11 @@ const serpOutputShape = {
   ai_overview_html: str(),
   error: z.string().optional(),
   credits: z.number().optional(),
-  request_id: z.string().optional().describe("FourA's id for this call, for a support request."),
+  request_id: z.string().optional().describe("4A's id for this call, for a support request."),
   code: z
     .string()
     .optional()
-    .describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. plan_limit_serp means your plan's searches are spent: wait out retryAfter or buy more. rate_limited without it means Google refused this search: retry. Others: bad_request (400), upstream_error (500, 502, 504), service_unavailable (503)."),
+    .describe("Stable error code for retry classification. auth_failed means the 4A API key was rejected; verify that key, not target-site credentials. plan_limit_serp means your plan's searches are spent: wait out retryAfter or buy more. rate_limited without it means Google refused this search: retry. Others: bad_request (400), upstream_error (500, 502, 504), service_unavailable (503)."),
   retryAfter: z.number().optional(),
   offloaded_resource_uri: z.string().optional().describe("foura-mcp://payload/<uuid>. Pass this URI to resources/read to retrieve the offloaded result."),
   size_bytes: z.number().int().optional(),
@@ -265,7 +265,7 @@ async function guardHandler(
         ).join("; ");
         return {
           isError: true,
-          content: [{ type: "text", text: `FourA serp - upstream response failed schema: ${issues}` }],
+          content: [{ type: "text", text: `4A serp - upstream response failed schema: ${issues}` }],
           structuredContent: {
             service: "serp",
             code: "output_validation_failed",
@@ -279,7 +279,7 @@ async function guardHandler(
     const msg = e instanceof Error ? e.message : String(e);
     return {
       isError: true,
-      content: [{ type: "text", text: `FourA serp - internal error: ${msg}` }],
+      content: [{ type: "text", text: `4A serp - internal error: ${msg}` }],
       structuredContent: {
         service: "serp",
         code: "output_validation_failed",
@@ -357,7 +357,7 @@ export function registerSerpTool(server: McpServer): void {
             content: [
               {
                 type: "text",
-                text: `FourA serp - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}${spendLabel(upstreamMeta)}`,
+                text: `4A serp - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}${spendLabel(upstreamMeta)}`,
               },
             ],
             structuredContent: {
@@ -377,7 +377,7 @@ export function registerSerpTool(server: McpServer): void {
           const retryStr = typeof retryAfter === "number" ? ` · retry ${retryAfter}s` : "";
           return {
             isError: true,
-            content: [{ type: "text", text: `FourA serp error ${res.statusCode}: ${errMsg}${retryStr}${spendLabel(upstreamMeta)}` }],
+            content: [{ type: "text", text: `4A serp error ${res.statusCode}: ${errMsg}${retryStr}${spendLabel(upstreamMeta)}` }],
             structuredContent: {
               ...upstreamMeta,
               ...parsed,

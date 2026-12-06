@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve the FourA MCP server.
+Thanks for helping improve the 4A (FourA) MCP server.
 
 ## Issues
 
@@ -14,7 +14,7 @@ Thanks for helping improve the FourA MCP server.
 1. Fork and branch from `main`.
 2. `npm ci`, make your change, and add or update tests.
 3. `npm run test:ci` must pass. Run the live integration suites too when the change affects
-   execution against the FourA API.
+   execution against the 4A API.
 4. Keep the docs style: ASCII hyphens only (no em or en dashes), user-facing prose, and accurate
    tool and prompt counts (seven tools, six prompts). `npm run test:docs` checks the tool names,
    counts and error envelope in the docs against what the server registers.
@@ -28,4 +28,4 @@ See [DEVELOPMENT.md](./DEVELOPMENT.md) for setup, run, build, and test commands.
 
 ---
 
-FourA: https://foura.ai | MCP server: https://foura.ai/mcp | Docs: https://foura.ai/docs/mcp/server
+4A: https://foura.ai | MCP server: https://foura.ai/mcp | Docs: https://foura.ai/docs/mcp/server

@@ -139,11 +139,11 @@ const autoOutputShape = {
     .optional()
     .describe("Per-service limits at error time"),
   credits: z.number().optional().describe("Credits this call spent. Reported on failures too: the work was done either way."),
-  request_id: z.string().optional().describe("FourA's id for this call, for a support request."),
+  request_id: z.string().optional().describe("4A's id for this call, for a support request."),
   code: z
     .string()
     .optional()
-    .describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work; this server will not fetch it), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
+    .describe("Stable error code for retry classification. auth_failed means the 4A API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work; this server will not fetch it), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own 4A plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
 };
 
 const autoInputShape = {
@@ -215,7 +215,7 @@ async function guardHandler(
         ).join("; ");
         return {
           isError: true,
-          content: [{ type: "text", text: `FourA ${service} - upstream response failed schema: ${issues}` }],
+          content: [{ type: "text", text: `4A ${service} - upstream response failed schema: ${issues}` }],
           structuredContent: {
             service,
             code: "output_validation_failed",
@@ -229,7 +229,7 @@ async function guardHandler(
     const msg = e instanceof Error ? e.message : String(e);
     return {
       isError: true,
-      content: [{ type: "text", text: `FourA ${service} - internal error: ${msg}` }],
+      content: [{ type: "text", text: `4A ${service} - internal error: ${msg}` }],
       structuredContent: {
         service,
         code: "output_validation_failed",
@@ -256,7 +256,7 @@ export function registerAutoTool(server: McpServer): void {
         "exit country and a pinned exit live on foura_proxy (auto can only avoid exits, through " +
         "ignoreProxies, or escalate to a premium exit with exitClass); choosing which browser is presented to the target lives on foura_single " +
         "and foura_proxy; a scripted browser session lives on foura_browser. A request that names any of " +
-        "those belongs there rather than here. One FourA API key authenticates every call, the result " +
+        "those belongs there rather than here. One 4A API key authenticates every call, the result " +
         "reports the credits it spent, which is the sum of the attempts it made, and a refusal by your own " +
         "plan arrives as a plan_limit_ code with retryAfter rather than as a block by the target.",
       inputSchema: dialectNeutral(z.object(autoInputShape)),
@@ -308,7 +308,7 @@ export function registerAutoTool(server: McpServer): void {
           content: [
             {
               type: "text",
-              text: `FourA auto - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}${spendLabel(upstreamMeta)}`,
+              text: `4A auto - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}${spendLabel(upstreamMeta)}`,
             },
           ],
           structuredContent: {
@@ -329,7 +329,7 @@ export function registerAutoTool(server: McpServer): void {
         const retryStr = typeof retryAfter === "number" ? ` · retry ${retryAfter}s` : "";
         return {
           isError: true,
-          content: [{ type: "text", text: `FourA auto error ${res.statusCode}: ${errMsg}${retryStr}${spendLabel(upstreamMeta)}` }],
+          content: [{ type: "text", text: `4A auto error ${res.statusCode}: ${errMsg}${retryStr}${spendLabel(upstreamMeta)}` }],
           structuredContent: {
             ...upstreamMeta,
             ...e,
@@ -358,7 +358,7 @@ export function registerAutoTool(server: McpServer): void {
           content: [
             {
               type: "text",
-              text: `FourA auto - could not deliver content (status ${innerStatus}): ${parsedObj.error}${spendLabel(upstreamMeta, parsedObj.attempts ?? (parsedObj.meta as { attempts?: unknown } | undefined)?.attempts, (parsedObj.meta as { credits?: unknown } | undefined)?.credits)}`,
+              text: `4A auto - could not deliver content (status ${innerStatus}): ${parsedObj.error}${spendLabel(upstreamMeta, parsedObj.attempts ?? (parsedObj.meta as { attempts?: unknown } | undefined)?.attempts, (parsedObj.meta as { credits?: unknown } | undefined)?.credits)}`,
             },
           ],
           structuredContent: {

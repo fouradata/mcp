@@ -10,6 +10,7 @@ All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keep
 ### Changed
 - The HTTP server sends a browser that opens `/mcp` to the setup page at `https://foura.ai/mcp`, as it already did for `/`. A GET that asks for an event stream, as MCP clients do, still gets 405.
 - The server description in `serverInfo`, `server.json` and the npm package names Google search and sending data.
+- The name shown in clients, the plugins and the registry is 4A, read FourA. Package, server, tool and environment names do not change: `@fouradata/mcp`, `ai.foura/mcp`, `foura_*`, `FOURA_API_KEY`.
 
 ## [0.12.2] - 2026-12-04
 ### Fixed

@@ -78,7 +78,7 @@ export class SsrfBlockedError extends Error {
   constructor(public readonly hostInfo: string) {
     super(
       `Refusing to fetch ${hostInfo}: target resolves to a private or reserved IP range. ` +
-        `The FourA scraping API only forwards requests to public internet hosts.`,
+        `The 4A scraping API only forwards requests to public internet hosts.`,
     );
     this.name = "SsrfBlockedError";
   }
