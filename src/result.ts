@@ -14,9 +14,9 @@ const PRICES = "https://foura.ai/prices";
 function nextStep(code: string, retryAfter: unknown): string | null {
   const after = typeof retryAfter === "number" && retryAfter > 0 ? retryAfter : null;
   if (code.startsWith("plan_limit_")) {
-    return `Your FourA plan refused this call, not the site.${after ? ` It allows more in ${after} s.` : ""} Plans: ${PRICES}. Do not retry the same work through another tool.`;
+    return `Your 4A plan refused this call, not the site.${after ? ` It allows more in ${after} s.` : ""} Plans: ${PRICES}. Do not retry the same work through another tool.`;
   }
-  if (code === "auth_failed") return "The FourA API key was refused: check that key or sign in to FourA again. The site's own credentials are not the problem.";
+  if (code === "auth_failed") return "The 4A API key was refused: check that key or sign in to 4A again. The site's own credentials are not the problem.";
   if (code === "no_eligible_proxy") return "No exit matched the requested countries: keep that scope and retry later; drop it only if the user changes the requirement.";
   if (code === "rate_limited" || code === "at_capacity" || code === "service_unavailable" || code === "upstream_error") {
     return after ? `Temporary: retry after ${after} s.` : "Temporary: retry with backoff.";

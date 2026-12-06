@@ -7,7 +7,7 @@ import { looksLikeJwt, oauthConfigFromEnv, oauthResolver, protectedResourceMetad
 import { LANDING_REDIRECT, LLMS_TXT } from "./landing.js";
 
 const PORT = Number(process.env.PORT ?? 3076);
-const SERVER_VERSION = "0.12.2";
+const SERVER_VERSION = "0.12.3";
 
 function parseList(env: string | undefined, defaults: string[]): string[] {
   const raw = (env ?? "").trim();
@@ -141,11 +141,11 @@ app.post(
       const resolved = await resolveOAuth(apiKey);
       if (!resolved.ok) {
         if (resolved.reason === "invalid_token") {
-          jsonRpcError(res, 401, -32001, "This FourA connection is no longer valid. Connect FourA again.", {
+          jsonRpcError(res, 401, -32001, "This 4A connection is no longer valid. Connect 4A again.", {
             "WWW-Authenticate": wwwAuthenticate(OAUTH, "invalid_token"),
           });
         } else {
-          jsonRpcError(res, 503, -32000, "FourA could not check this connection right now. Try again in a few seconds.", { "Retry-After": "5" });
+          jsonRpcError(res, 503, -32000, "4A could not check this connection right now. Try again in a few seconds.", { "Retry-After": "5" });
         }
         return;
       }
@@ -187,7 +187,20 @@ app.post(
 const methodNotAllowed = (_req: Request, res: Response) => {
   jsonRpcError(res, 405, -32000, "Method not allowed in stateless mode. Use POST /mcp.");
 };
-app.get("/mcp", methodNotAllowed);
+
+function openedInBrowser(req: Request): boolean {
+  const accept = req.get("accept") ?? "";
+  return accept.includes("text/html") && !accept.includes("text/event-stream");
+}
+
+app.get("/mcp", (req: Request, res: Response) => {
+  res.vary("Accept");
+  if (openedInBrowser(req)) {
+    res.redirect(302, LANDING_REDIRECT);
+    return;
+  }
+  methodNotAllowed(req, res);
+});
 app.delete("/mcp", methodNotAllowed);
 
 const server = app.listen(PORT, "0.0.0.0", () => {

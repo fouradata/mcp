@@ -1,15 +1,15 @@
 # AGENTS.md
 
-Agent-facing reference for the FourA MCP server (`@fouradata/mcp`). If you are an AI agent
+Agent-facing reference for the 4A (FourA) MCP server (`@fouradata/mcp`). If you are an AI agent
 deciding whether and how to use this server, read this.
 
 ## What this server does
 
 Fetches arbitrary **public** web pages for you: static pages, JSON APIs, JavaScript-rendered
-SPAs, and anti-bot-protected targets. It wraps the FourA web scraping API. The tools that fetch
+SPAs, and anti-bot-protected targets. It wraps the 4A web scraping API. The tools that fetch
 read only (`readOnlyHint: true`, GET, HEAD or OPTIONS); `foura_send` sends data and is marked `readOnlyHint: false`
 and `destructiveHint: true`. Pages come as markdown by default (`format`: markdown, text or html); a long
-page comes in parts of up to 40,000 characters, and `foura_next_part` reads the next part from what FourA
+page comes in parts of up to 40,000 characters, and `foura_next_part` reads the next part from what 4A
 already stored, at no cost.
 
 ## Tools (seven)
@@ -49,11 +49,13 @@ the tools for you.
 
 ## Errors
 
-Every error carries a `structuredContent` envelope with `{service, code, error}` and, where
-relevant, `status` / `retryAfter`. Read `code` for retry logic: `rate_limited`, `at_capacity`,
+Every error a tool returns itself carries a `structuredContent` envelope with `code` and `error`,
+`service` on every tool except `foura_next_part`, and, where relevant, `status` / `retryAfter`.
+Arguments that a tool's input schema rejects come back as text only, starting
+`Input validation error`. Read `code` for retry logic: `rate_limited`, `at_capacity`,
 `service_unavailable`, `upstream_error` are retry-safe (respect `retryAfter`); `auth_failed`,
 `bad_request`, `not_found`, `ssrf_blocked` are not. A code starting with `plan_limit_` is the
-caller's own FourA plan refusing the call rather than the target: the same work through another
+caller's own 4A plan refusing the call rather than the target: the same work through another
 tool is refused as well, so wait out `retryAfter` or change the plan. The text of a failed call ends with
 `Code: <code>.` and, where there is one, the next step. Full list:
 https://foura.ai/docs/mcp/errors.
@@ -75,4 +77,4 @@ concurrency limits are enforced per service. See https://foura.ai/docs/mcp/serve
 
 ---
 
-FourA: https://foura.ai | MCP server: https://foura.ai/mcp | Docs: https://foura.ai/docs/mcp/server
+4A: https://foura.ai | MCP server: https://foura.ai/mcp | Docs: https://foura.ai/docs/mcp/server

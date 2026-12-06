@@ -31,7 +31,7 @@ export function registerNextPartTool(server: McpServer): void {
     {
       title: "Next part of a page",
       description:
-        "Read the next part of a page a FourA tool already fetched: pass its next.payload_id and next.start. " +
+        "Read the next part of a page a 4A tool already fetched: pass its next.payload_id and next.start. " +
         "Free, no new request; parts are kept one hour.",
       inputSchema: dialectNeutral(z.object(nextPartInputShape)),
       outputSchema: dialectNeutral(z.object(nextPartOutputShape)),
@@ -47,7 +47,7 @@ export function registerNextPartTool(server: McpServer): void {
         const error = "That page is no longer stored (parts last one hour) or belongs to another key. Fetch the page again.";
         return {
           isError: true,
-          content: [{ type: "text", text: `FourA next part - ${error}` }],
+          content: [{ type: "text", text: `4A next part - ${error}` }],
           structuredContent: { code: "not_found", error },
         };
       }

@@ -149,6 +149,46 @@ describe("Origin and Host validation", () => {
   });
 });
 
+describe("GET and DELETE on /mcp", () => {
+  test("1. a browser opening /mcp is sent to the setup page", async () => {
+    const res = await request(`${server.url}/mcp`, {
+      headers: { Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" },
+    });
+    res.body.dump?.();
+    assert.equal(res.statusCode, 302);
+    assert.equal(res.headers.location, "https://foura.ai/mcp");
+    assert.match(String(res.headers.vary), /Accept/);
+  });
+
+  test("2. an MCP client asking for a stream gets 405, as the transport spec requires", async () => {
+    const res = await request(`${server.url}/mcp`, { headers: { Accept: "text/event-stream" } });
+    const body = await res.body.json();
+    assert.equal(res.statusCode, 405);
+    assert.equal(body.error.code, -32000);
+    assert.match(String(res.headers.vary), /Accept/);
+  });
+
+  test("3. an Accept that names both html and a stream is an MCP client: 405", async () => {
+    const res = await request(`${server.url}/mcp`, { headers: { Accept: "text/html, text/event-stream" } });
+    res.body.dump?.();
+    assert.equal(res.statusCode, 405);
+  });
+
+  test("4. no Accept, or any other, gets 405", async () => {
+    for (const accept of [undefined, "*/*", "application/json"]) {
+      const res = await request(`${server.url}/mcp`, { headers: accept ? { Accept: accept } : {} });
+      res.body.dump?.();
+      assert.equal(res.statusCode, 405, `Accept: ${accept}`);
+    }
+  });
+
+  test("5. DELETE gets 405 whatever it accepts", async () => {
+    const res = await request(`${server.url}/mcp`, { method: "DELETE", headers: { Accept: "text/html" } });
+    res.body.dump?.();
+    assert.equal(res.statusCode, 405);
+  });
+});
+
 describe("WWW-Authenticate on 401", () => {
   test("1. missing Bearer -> discovery succeeds", async () => {
     const res = await request(`${server.url}/mcp`, {

@@ -292,7 +292,7 @@ describe("tool titles fit Claude's tool lists", () => {
       const title = t.title ?? t.annotations?.title;
       assert.ok(title, `${t.name} has no title`);
       assert.ok(title.length <= 28, `${t.name} title "${title}" is ${title.length} characters`);
-      assert.doesNotMatch(title, /^FourA\b/, `${t.name} title repeats the server name`);
+      assert.doesNotMatch(title, /^(?:4A|FourA)\b/, `${t.name} title repeats the server name`);
     }
   });
 });

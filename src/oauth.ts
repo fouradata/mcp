@@ -35,7 +35,7 @@ export function protectedResourceMetadata(cfg: OAuthConfig) {
     authorization_servers: [cfg.issuer],
     scopes_supported: [READ_SCOPE, WRITE_SCOPE],
     bearer_methods_supported: ["header"],
-    resource_name: "FourA",
+    resource_name: "4A",
     resource_documentation: "https://foura.ai/docs/mcp/server",
   };
 }

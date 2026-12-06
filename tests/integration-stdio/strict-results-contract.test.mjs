@@ -124,7 +124,7 @@ const SCENARIOS = {
     error: "No eligible proxy", code: "no_eligible_proxy", details: { exitCountries: ["DE"] }, request: REQUEST_ECHO, total: 3.2,
     attemptReport: { ...AUTO_REPORT, profilesTried: ["default"] },
   }],
-  "proxy refused without a scope": ["foura_proxy", { error: "No eligible proxy", code: "no_eligible_proxy", details: {}, request: REQUEST_ECHO, total: 0.1 }],
+  "proxy refused without a scope": ["foura_proxy", { error: "No premium exit answered for this request", code: "no_eligible_proxy", request: REQUEST_ECHO, total: 0.1 }],
   "single defense": ["foura_single", {
     status: 200, headers: [{ result: { version: "HTTP/1.1", code: 200, reason: "OK" }, "content-type": "text/plain" }], data: "ok",
     total_time: 0.4, proxy: "4DZ3VE", defense: DEFENSE,

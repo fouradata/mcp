@@ -44,7 +44,7 @@ async function guardHandler(
         ).join("; ");
         return {
           isError: true,
-          content: [{ type: "text", text: `FourA ${service} - upstream response failed schema: ${issues}` }],
+          content: [{ type: "text", text: `4A ${service} - upstream response failed schema: ${issues}` }],
           structuredContent: {
             service,
             code: "output_validation_failed",
@@ -58,7 +58,7 @@ async function guardHandler(
     const msg = e instanceof Error ? e.message : String(e);
     return {
       isError: true,
-      content: [{ type: "text", text: `FourA ${service} - internal error: ${msg}` }],
+      content: [{ type: "text", text: `4A ${service} - internal error: ${msg}` }],
       structuredContent: {
         service,
         code: "output_validation_failed",
@@ -227,8 +227,8 @@ const proxyOutputShape = {
   request: ProxyRequestEchoSchema.optional(),
   details: z.union([ProxyErrorDetailsSchema, z.string()]).optional().describe("Structured no_eligible_proxy context containing the normalized requested country scope. Preserve this scope and retry later. Do not propose or perform an unscoped fallback; change it only after the user explicitly changes the requirement."),
   credits: z.number().optional().describe("Credits this call spent. Reported on failures too: the work was done either way."),
-  request_id: z.string().optional().describe("FourA's id for this call, for a support request."),
-  code: z.string().optional().describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. no_eligible_proxy means the strict exitCountries scope had no match. Keep that scope and retry later; do not propose or perform an unscoped fallback. A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
+  request_id: z.string().optional().describe("4A's id for this call, for a support request."),
+  code: z.string().optional().describe("Stable error code for retry classification. auth_failed means the 4A API key was rejected; verify that key, not target-site credentials. no_eligible_proxy means the strict exitCountries scope had no match. Keep that scope and retry later; do not propose or perform an unscoped fallback. A plan_limit_* code is the caller's own 4A plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
 };
 
 const proxyInputShape = {
@@ -291,7 +291,7 @@ export function registerProxyTool(server: McpServer): void {
         "foura_single.proxy or foura_browser.proxy to send the next request from the same exit. A " +
         "failed rotation returns attemptReport, which separates exits that never answered from exits a bot " +
         "check refused from pages your own rule threw away. Use foura_browser when the page needs " +
-        "JavaScript. Rotation costs several times a single request. One FourA API key authenticates every " +
+        "JavaScript. Rotation costs several times a single request. One 4A API key authenticates every " +
         "call, the result reports the credits it spent, and a refusal by your own plan arrives as a " +
         "plan_limit_ code with retryAfter rather than as a block by the target.",
       inputSchema: dialectNeutral(z.object(proxyInputShape)),
@@ -324,7 +324,7 @@ export function registerProxyTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.12.2 (proxy)",
+          "User-Agent": "foura-mcp/0.12.3 (proxy)",
         },
         body: JSON.stringify(upstreamBody),
       });
@@ -341,7 +341,7 @@ export function registerProxyTool(server: McpServer): void {
           content: [
             {
               type: "text",
-              text: `FourA proxy - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}${spendLabel(upstreamMeta)}`,
+              text: `4A proxy - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}${spendLabel(upstreamMeta)}`,
             },
           ],
           structuredContent: {
@@ -362,7 +362,7 @@ export function registerProxyTool(server: McpServer): void {
         const retryStr = typeof retryAfter === "number" ? ` · retry ${retryAfter}s` : "";
         return {
           isError: true,
-          content: [{ type: "text", text: `FourA proxy error ${res.statusCode}: ${errMsg}${retryStr}${spendLabel(upstreamMeta)}` }],
+          content: [{ type: "text", text: `4A proxy error ${res.statusCode}: ${errMsg}${retryStr}${spendLabel(upstreamMeta)}` }],
           structuredContent: {
             ...upstreamMeta,
             ...e,
@@ -395,7 +395,7 @@ export function registerProxyTool(server: McpServer): void {
           content: [
             {
               type: "text",
-              text: `FourA proxy - all attempts failed: ${parsedObj.error}${spendLabel(upstreamMeta, (parsedObj as { attemptReport?: { total?: unknown } }).attemptReport?.total)}`,
+              text: `4A proxy - all attempts failed: ${parsedObj.error}${spendLabel(upstreamMeta, (parsedObj as { attemptReport?: { total?: unknown } }).attemptReport?.total)}`,
             },
           ],
           structuredContent: {

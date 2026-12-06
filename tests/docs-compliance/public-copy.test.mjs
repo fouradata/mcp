@@ -45,7 +45,7 @@ const FORBIDDEN_COPY = [
   { name: "curl implementation wording", re: /curl[-_]impersonate|\blibcurl\b/i },
   { name: "TLS fingerprint internals", re: /\bja[34]\b|tls\s+fingerprint/i },
   { name: "private routing narrative", re: /per-host\s+(?:proxy\s+)?(?:rating|scoring)|warm session|known-bad routes|learns? the right settings/i },
-  { name: "private hosting narrative", re: /fixed container egress|FourA's own egress|FourA's origin IP/i },
+  { name: "private hosting narrative", re: /fixed container egress|(?:FourA|4A)'s own egress|(?:FourA|4A)'s origin IP/i },
   { name: "private response or gateway wording", re: /\bHeaderInfo\b|\bapi[\s-]?gateway\b/i },
   { name: "unsupported session claim", re: /same fingerprint/i },
   { name: "AI-style filler", re: /\b(?:delve|crucial|comprehensive|foster|innovative|leverage|game-changing|revolutionary|seamlessly|cutting-edge|robust|utilize|facilitate|groundbreaking|multifaceted)\b|it's worth noting|let's dive|in conclusion|to summarize|moving forward|without further ado|in today's|in an era|in a world where|we're (?:thrilled|excited|proud) to announce/i },

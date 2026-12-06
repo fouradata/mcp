@@ -13,7 +13,7 @@ Include:
 Only the latest version published on npm is supported. Please upgrade before reporting an issue
 that affects an older release.
 
-Reports about either `@fouradata/mcp` or the FourA API can use the same address. We'll coordinate
+Reports about either `@fouradata/mcp` or the 4A (FourA) API can use the same address. We'll coordinate
 disclosure with the reporter after the issue has been investigated and fixed.
 
-FourA: https://foura.ai | MCP server: https://foura.ai/mcp
+4A: https://foura.ai | MCP server: https://foura.ai/mcp

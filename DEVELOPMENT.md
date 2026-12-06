@@ -30,7 +30,7 @@ npm ci
 - `npm test` - build + unit + live stdio integration + docs compliance.
 - `npm run test:integration:http` - live HTTP transport suite.
 
-The live integration suites spawn the server and call the FourA API, so they need a real
+The live integration suites spawn the server and call the 4A (FourA) API, so they need a real
 `FOURA_API_KEY` in the environment. `npm run test:ci` needs no production credential.
 
 ## Release
@@ -43,11 +43,11 @@ GitHub Actions publishes the verified tag to npm with provenance. Maintainers sh
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `FOURA_API_KEY` | (required) | Your FourA API key for tool calls. |
+| `FOURA_API_KEY` | (required) | Your 4A API key for tool calls. |
 | `PORT` | `3076` | HTTP listen port (Streamable HTTP transport). |
-| `FOURA_API_BASE` | `https://api.foura.ai/api` | Upstream FourA REST base URL. |
+| `FOURA_API_BASE` | `https://api.foura.ai/api` | Upstream 4A REST base URL. |
 | `FOURA_MCP_PAYLOADS_DIR` | `/data/payloads` | Where responses >= 50 KB are cached on disk. |
 
 ---
 
-FourA: https://foura.ai | MCP server: https://foura.ai/mcp | Docs: https://foura.ai/docs/mcp/server
+4A: https://foura.ai | MCP server: https://foura.ai/mcp | Docs: https://foura.ai/docs/mcp/server

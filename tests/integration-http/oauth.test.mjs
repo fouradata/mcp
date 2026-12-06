@@ -116,7 +116,7 @@ describe("OAuth on the hosted server", () => {
         authorization_servers: [ISSUER],
         scopes_supported: ["read", "write"],
         bearer_methods_supported: ["header"],
-        resource_name: "FourA",
+        resource_name: "4A",
         resource_documentation: "https://foura.ai/docs/mcp/server",
       });
     }
@@ -221,7 +221,7 @@ describe("a node that cannot reach the key door (the standby during a failover)"
   });
 });
 
-describe("Claude's add-connector check sees that FourA needs a sign-in", () => {
+describe("Claude's add-connector check sees that 4A needs a sign-in", () => {
   function legacyInit(base, ip, bearer) {
     const headers = { "Content-Type": CT, Accept: ACCEPT, "MCP-Protocol-Version": "2025-06-18", "X-Real-IP": ip };
     if (bearer) headers.Authorization = `Bearer ${bearer}`;

@@ -34,7 +34,7 @@ export function registerSendTool(server: McpServer): void {
         "in headers, and pass a proxy id returned by foura_proxy to send from that same exit. The request " +
         "leaves from one exit with no rotation and no fallback ladder; it is repeated once only when the " +
         "target refuses it with 401, 403 or 429 and sets cookies, and then with those cookies. To read a " +
-        "page use foura_single, foura_proxy or foura_auto instead. One FourA API key authenticates every " +
+        "page use foura_single, foura_proxy or foura_auto instead. One 4A API key authenticates every " +
         "call, the result reports the credits it spent, and a refusal by your own plan arrives as a " +
         "plan_limit_ code with retryAfter rather than as a block by the target.",
       inputSchema: dialectNeutral(z.object(sendInputShape)),
@@ -49,7 +49,7 @@ export function registerSendTool(server: McpServer): void {
     async (input) => guardHandler(
       "single",
       z.object(singleOutputShape),
-      () => singleRequest("send", "foura-mcp/0.12.2 (send)", input),
+      () => singleRequest("send", "foura-mcp/0.12.3 (send)", input),
       "send",
     ),
   );

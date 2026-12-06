@@ -403,7 +403,7 @@ describe("a failed call says what it spent in the text a client shows", () => {
     enqueue({ error: "Bad gateway" }, { status: 502, headers: { "x-foura-credits": "4", "x-foura-request-id": "req-auto-2" } });
     const result = await client.callTool("foura_auto", { url: "https://1.1.1.1/" });
 
-    assert.match(getTextContent(result), /FourA auto error 502: Bad gateway · 4cr · request req-auto-2$/m);
+    assert.match(getTextContent(result), /4A auto error 502: Bad gateway · 4cr · request req-auto-2$/m);
     assert.match(getTextContent(result), /\nCode: upstream_error\. Temporary: retry with backoff\.$/);
   });
 
@@ -411,7 +411,7 @@ describe("a failed call says what it spent in the text a client shows", () => {
     enqueue({ error: "Download failed", status: 0 });
     const result = await client.callTool("foura_single", { ...target });
 
-    assert.equal(getTextContent(result), `FourA single - upstream failure (status 0): Download failed\nCode: ${result.structuredContent.code}.`);
+    assert.equal(getTextContent(result), `4A single - upstream failure (status 0): Download failed\nCode: ${result.structuredContent.code}.`);
   });
 });
 

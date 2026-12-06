@@ -79,7 +79,7 @@ export const ProxyRequestEchoSchema = z
   .describe("The request as the rotation received it, on a failed call.");
 
 export const ProxyErrorDetailsSchema = z.object({
-  exitCountries: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).optional(),
+  exitCountries: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1),
 });
 
 const attemptCounts = {

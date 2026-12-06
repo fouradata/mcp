@@ -1,11 +1,11 @@
 ---
 name: web-data
-description: Read a public web page, follow the API a page calls, or search Google through the FourA tools. Use it whenever a task needs live web content, including pages that need a browser, pages behind a bot check, and Google results.
+description: Read a public web page, follow the API a page calls, or search Google through the 4A (FourA) tools. Use it whenever a task needs live web content, including pages that need a browser, pages behind a bot check, and Google results.
 ---
 
-# Live web data with FourA
+# Live web data with 4A
 
-FourA gives you seven tools that share one FourA account. Pick by what you already know about the task.
+4A (FourA) gives you seven tools that share one 4A account. Pick by what you already know about the task.
 
 ## Pick the tool
 
@@ -41,7 +41,7 @@ two searches.
   call's text ends with what it spent.
 - A `plan_limit_` code is your own plan, not the target: wait out `retryAfter` or change the plan. Do not retry the
   same work through another tool.
-- `auth_failed` means the FourA API key was rejected, not the site's credentials.
+- `auth_failed` means the 4A API key was rejected, not the site's credentials.
 - `rate_limited`, `at_capacity`, `service_unavailable` and `upstream_error` can be retried with backoff.
 
 ## Large results

@@ -44,7 +44,7 @@ async function guardHandler(
         ).join("; ");
         return {
           isError: true,
-          content: [{ type: "text", text: `FourA ${service} - upstream response failed schema: ${issues}` }],
+          content: [{ type: "text", text: `4A ${service} - upstream response failed schema: ${issues}` }],
           structuredContent: {
             service,
             code: "output_validation_failed",
@@ -58,7 +58,7 @@ async function guardHandler(
     const msg = e instanceof Error ? e.message : String(e);
     return {
       isError: true,
-      content: [{ type: "text", text: `FourA ${service} - internal error: ${msg}` }],
+      content: [{ type: "text", text: `4A ${service} - internal error: ${msg}` }],
       structuredContent: {
         service,
         code: "output_validation_failed",
@@ -113,8 +113,8 @@ const browserOutputShape = {
     .optional(),
   exitClass: z.enum(["standard", "premium"]).optional().describe("`premium` when a premium exit served this call, which happens when `proxy` replays one from foura_proxy or foura_auto."),
   credits: z.number().optional().describe("Credits this call spent. Reported on failures too: the work was done either way."),
-  request_id: z.string().optional().describe("FourA's id for this call, for a support request."),
-  code: z.string().optional().describe("Stable error code for retry classification. auth_failed means the FourA API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work; this server will not fetch it), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own FourA plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
+  request_id: z.string().optional().describe("4A's id for this call, for a support request."),
+  code: z.string().optional().describe("Stable error code for retry classification. auth_failed means the 4A API key was rejected; verify that key, not target-site credentials. Other codes: ssrf_blocked (a private or reserved address: tell the user only public URLs work; this server will not fetch it), upstream_non_json, output_validation_failed, bad_request (400), forbidden (403), not_found (404), rate_limited (429), at_capacity (503), service_disabled (503), service_unavailable (503), upstream_error (>=500), upstream_client_error (other 4xx), upstream_unknown (defensive). A plan_limit_* code is the caller's own 4A plan refusing (credits, bandwidth, rate, concurrency, browser_daily, premium, feature), not the target: wait out retryAfter or change the plan, never retry the same work through another tool."),
 };
 
 const browserInputShape = {
@@ -178,7 +178,7 @@ export function registerBrowserTool(server: McpServer): void {
         "leaves from one fixed address. Set unblocker:false " +
         "when you want the page exactly as it loads, challenge included. It is the most expensive and " +
         "slowest way to fetch a page, so prefer foura_single or foura_proxy whenever the content is already " +
-        "in the HTML. One FourA API key authenticates every call, the result reports the credits it spent, " +
+        "in the HTML. One 4A API key authenticates every call, the result reports the credits it spent, " +
         "and a refusal by your own plan arrives as a plan_limit_ code, including plan_limit_browser_daily " +
         "when the daily browser allowance is spent.",
       inputSchema: dialectNeutral(z.object(browserInputShape)),
@@ -210,7 +210,7 @@ export function registerBrowserTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.12.2 (browser)",
+          "User-Agent": "foura-mcp/0.12.3 (browser)",
         },
         body: JSON.stringify(upstreamBody),
       });
@@ -227,7 +227,7 @@ export function registerBrowserTool(server: McpServer): void {
           content: [
             {
               type: "text",
-              text: `FourA browser - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}${spendLabel(upstreamMeta)}`,
+              text: `4A browser - non-JSON response (${res.statusCode}): ${text.slice(0, 200)}${spendLabel(upstreamMeta)}`,
             },
           ],
           structuredContent: {
@@ -248,7 +248,7 @@ export function registerBrowserTool(server: McpServer): void {
         const retryStr = typeof retryAfter === "number" ? ` · retry ${retryAfter}s` : "";
         return {
           isError: true,
-          content: [{ type: "text", text: `FourA browser error ${res.statusCode}: ${errMsg}${retryStr}${spendLabel(upstreamMeta)}` }],
+          content: [{ type: "text", text: `4A browser error ${res.statusCode}: ${errMsg}${retryStr}${spendLabel(upstreamMeta)}` }],
           structuredContent: {
             ...upstreamMeta,
             ...e,
@@ -276,7 +276,7 @@ export function registerBrowserTool(server: McpServer): void {
           content: [
             {
               type: "text",
-              text: `FourA browser - page failure (status ${innerStatus}): ${parsedObj.error}${spendLabel(upstreamMeta)}`,
+              text: `4A browser - page failure (status ${innerStatus}): ${parsedObj.error}${spendLabel(upstreamMeta)}`,
             },
           ],
           structuredContent: {

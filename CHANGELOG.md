@@ -2,6 +2,16 @@
 
 All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keepachangelog.com); [SemVer](https://semver.org).
 
+## [0.12.3] - 2026-12-06
+### Fixed
+- The README quick start left out `foura_next_part`, and the server's `/llms.txt` said five tools and named four. Both list all seven now, and `foura_next_part` has its own section in the README.
+- The README and `AGENTS.md` said every error carries `service`, `code` and `error`, with `service` one of `auto`, `single`, `proxy` or `browser`. `foura_serp` errors carry `serp`, `foura_send` errors carry `single`, and `foura_next_part` errors carry `code` and `error` only; arguments a tool's input schema rejects come back as text without an envelope. The README code table now lists `output_validation_failed`, `upstream_unknown` and the `serp` plan limit, and describes each code as the tools return it.
+- `foura_proxy` `details.exitCountries` is required again when `details` is an object, as the API always sends it there.
+### Changed
+- The HTTP server sends a browser that opens `/mcp` to the setup page at `https://foura.ai/mcp`, as it already did for `/`. A GET that asks for an event stream, as MCP clients do, still gets 405.
+- The server description in `serverInfo`, `server.json` and the npm package names Google search and sending data.
+- The name shown in clients, the plugins and the registry is 4A, read FourA. Package, server, tool and environment names do not change: `@fouradata/mcp`, `ai.foura/mcp`, `foura_*`, `FOURA_API_KEY`.
+
 ## [0.12.2] - 2026-12-04
 ### Fixed
 - A failed `foura_auto` call carried the API's `attemptReport` and, when a step on the way refused, that step's own fields, which the tool's output schema did not declare. A client that checks every result against the schema, failed ones included, as the official MCP SDK client does, refused the result, so the model never saw why the call failed. Every output schema now declares every field the API sends, at every depth: `attemptReport`, `meta.attemptsByEngine`, `meta.browserRequests`, `meta.exitClass` and the cookie fields of `session` on `foura_auto`; every field of `defense` on `foura_single`, `foura_send` and `foura_proxy`; every cookie field on `foura_browser`; the request a failed `foura_proxy` rotation returns.
