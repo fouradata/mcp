@@ -13,26 +13,26 @@ before(async () => {
 });
 
 describe("mcp.foura.ai tools/list", () => {
-  test("1. exactly 5 tools advertised", () => {
+  test("1. exactly the seven tools advertised", () => {
     const names = tools.map((t) => t.name).sort();
-    assert.deepEqual(names, ["foura_auto", "foura_browser", "foura_proxy", "foura_serp", "foura_single"]);
+    assert.deepEqual(names, ["foura_auto", "foura_browser", "foura_next_part", "foura_proxy", "foura_send", "foura_serp", "foura_single"]);
   });
 
-  test("2. each tool has readOnlyHint:true annotation", () => {
+  test("2. every tool but foura_send is read-only", () => {
     for (const t of tools) {
-      assert.equal(t.annotations?.readOnlyHint, true, `${t.name} missing readOnlyHint`);
+      assert.equal(t.annotations?.readOnlyHint, t.name !== "foura_send", `${t.name} readOnlyHint`);
     }
   });
 
-  test("3. each tool has destructiveHint:false", () => {
+  test("3. only foura_send is destructive", () => {
     for (const t of tools) {
-      assert.equal(t.annotations?.destructiveHint, false, `${t.name} missing destructiveHint:false`);
+      assert.equal(t.annotations?.destructiveHint, t.name === "foura_send", `${t.name} destructiveHint`);
     }
   });
 
-  test("4. each tool has openWorldHint:true", () => {
+  test("4. every tool but foura_next_part reaches the open web", () => {
     for (const t of tools) {
-      assert.equal(t.annotations?.openWorldHint, true);
+      assert.equal(t.annotations?.openWorldHint, t.name !== "foura_next_part", `${t.name} openWorldHint`);
     }
   });
 

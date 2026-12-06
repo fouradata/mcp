@@ -2,7 +2,7 @@
   "name": "@fouradata/mcp",
   "mcpName": "ai.foura/mcp",
   "version": "0.12.2",
-  "description": "Web access for AI agents - smart HTTP, rotating proxy, and full-browser tools plus six ready-made workflows.",
+  "description": "Live web data for AI agents: read any public page through smart HTTP, rotating proxies or a full browser, follow a page's API, search Google, and send data with a separate tool.",
   "type": "module",
   "main": "dist/server.js",
   "bin": {

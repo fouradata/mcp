@@ -49,8 +49,10 @@ the tools for you.
 
 ## Errors
 
-Every error carries a `structuredContent` envelope with `{service, code, error}` and, where
-relevant, `status` / `retryAfter`. Read `code` for retry logic: `rate_limited`, `at_capacity`,
+Every error a tool returns itself carries a `structuredContent` envelope with `code` and `error`,
+`service` on every tool except `foura_next_part`, and, where relevant, `status` / `retryAfter`.
+Arguments that a tool's input schema rejects come back as text only, starting
+`Input validation error`. Read `code` for retry logic: `rate_limited`, `at_capacity`,
 `service_unavailable`, `upstream_error` are retry-safe (respect `retryAfter`); `auth_failed`,
 `bad_request`, `not_found`, `ssrf_blocked` are not. A code starting with `plan_limit_` is the
 caller's own FourA plan refusing the call rather than the target: the same work through another

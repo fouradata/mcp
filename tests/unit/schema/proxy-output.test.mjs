@@ -142,6 +142,8 @@ describe("proxy outputSchema - fixture parity", () => {
       code: "no_eligible_proxy",
       details: { exitCountries: ["USA"] },
     }).success, false);
+    assert.equal(S.safeParse({ code: "no_eligible_proxy", details: {} }).success, false);
+    assert.equal(S.safeParse({ code: "upstream_unknown", details: "a text detail" }).success, true);
   });
 
   test("21. defense passes through with solved and unlisted keys", () => {

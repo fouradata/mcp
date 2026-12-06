@@ -19,6 +19,7 @@
   <a href="https://glama.ai/mcp/servers/fouradata/mcp"><img src="https://glama.ai/mcp/servers/fouradata/mcp/badges/score.svg" alt="FourA MCP score on Glama"></a>
   <a href="https://tdqs.dev/reports/gjoo2tatp7"><img src="https://tdqs.dev/reports/gjoo2tatp7/badge.svg" alt="Tool Definition Quality Score for FourA MCP"></a>
   <a href="https://smithery.ai/servers/foura/mcp"><img src="https://img.shields.io/badge/Smithery-listed-6e56cf" alt="FourA on Smithery"></a>
+  <a href="https://mcpservers.org/servers/fouradata/mcp"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org"></a>
 </p>
 
 Start with `foura_auto`: one URL in, typed content out. It chooses the appropriate fetch method and handles common blocks for you. Use `foura_single`, `foura_proxy`, or `foura_browser` when you want explicit control over the request path.
@@ -71,7 +72,7 @@ The npx command downloads the package on first launch and runs it as a subproces
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` |
 | VS Code (MCP extension) | `.vscode/mcp.json` in your workspace |
 
-Restart the client and `foura_auto`, `foura_single`, `foura_proxy`, `foura_browser`, `foura_serp` and `foura_send` show up in your tool list, plus six prompts under `/prompts`.
+Restart the client and `foura_auto`, `foura_single`, `foura_proxy`, `foura_browser`, `foura_serp`, `foura_send` and `foura_next_part` show up in your tool list, plus six prompts under `/prompts`.
 
 ## Quick Start - claude.ai, Claude Desktop and Claude mobile (sign in, no key to paste)
 
@@ -258,6 +259,19 @@ Post a form, call an API that takes a JSON body, update or delete. The read tool
 
 The request leaves from one exit, with no proxy rotation and no fallback ladder, so a request that places an order or posts a message is not sent through several exits. It is repeated once only when the site refuses it with 401, 403 or 429 and sets cookies, and then with those cookies. Pass a proxy ID from `foura_proxy` to send from the exit that already opened the site.
 
+### `foura_next_part` - the rest of a long page
+
+Reads the next part of a page that another tool returned in parts. Pass the `payload_id` and `start` from that result's `next`:
+
+```jsonc
+{
+  "payload_id": "<next.payload_id from the previous result>",
+  "start": 40000
+}
+```
+
+It sends no request to the site and spends no credits. A part that is not the last carries its own `next`. Parts are kept for one hour and only the key that fetched the page can read them; after that the call returns `code: "not_found"`, and the page has to be fetched again with the tool that got it.
+
 ## Built-in Prompts
 
 Six workflow templates surfaced under `/prompts` in your MCP client. They orchestrate one or more tools without you spelling out the steps.
@@ -283,15 +297,17 @@ Keys are managed in the [dashboard](https://foura.ai/dashboard/#api-keys), where
 
 ## Error envelope - typed contract for agent retries
 
-Every error (`isError: true`) carries a `structuredContent` envelope with at minimum these three fields:
+Every error a tool returns itself (`isError: true`) carries a `structuredContent` envelope with at least `code` and `error`, and `service` on every tool except `foura_next_part`:
 
 ```jsonc
 {
-  "service": "auto" | "single" | "proxy" | "browser",
+  "service": "single" | "proxy" | "browser" | "auto" | "serp",
   "code": "ssrf_blocked" | "auth_failed" | "rate_limited" | ...,
   "error": "Human-readable message"
 }
 ```
+
+`service` is the FourA service that handled the call: the tool's name without `foura_`, and `single` on `foura_send`. `foura_next_part` only reads what FourA already stored, so its errors carry `code` and `error` alone. Arguments that a tool's own input schema rejects are the one exception to the envelope: they come back as text only, starting `Input validation error`, with no `code`.
 
 Where the upstream returned a status, you also get `status` (HTTP code) and on rate-limit / capacity errors the FourA API envelope adds `retryAfter`, `current.{concurrency, rpm}`, `limits.{maxConcurrency, maxRpm}`.
 
@@ -299,24 +315,26 @@ The text of a failed call ends with a line `Code: <code>.` and, for a plan limit
 
 | `code` | When | Retry safe? |
 |---|---|---|
-| `ssrf_blocked` | Target resolves to a private or reserved address | No - change the URL |
-| `upstream_non_json` | Upstream returned malformed body | Maybe - investigate |
-| `bad_request` (400) | Input shape rejected by FourA | No - fix arguments |
-| `auth_failed` (401) | Key missing, invalid, or deactivated | No - fix the key |
-| `forbidden` (403) | Authenticated but not allowed | No |
-| `not_found` (404) | Target / endpoint doesn't exist | No |
-| `rate_limited` (429) | RPM cap hit | Yes - wait `retryAfter` |
-| `at_capacity` (503) | Concurrency cap hit | Yes - wait `retryAfter` |
-| `service_disabled` (503) | Maintenance window | Yes - wait `retryAfter` |
-| `service_unavailable` (503) | Generic 503 | Yes - short backoff |
-| `upstream_error` (`>=500`) | Upstream 5xx | Yes - exponential backoff |
-| `upstream_client_error` (4xx) | Other 4xx | Usually no |
-| `no_eligible_proxy` | No proxy matches the requested `exitCountries` | No - change the country scope |
+| `ssrf_blocked` | The target is a private or reserved address, the URL is not http(s), or its host name did not resolve | No - only public URLs work |
+| `upstream_non_json` | FourA's API answered with a body that is not JSON | Maybe - investigate |
+| `output_validation_failed` | The response did not match the tool's `outputSchema`, or the call could not run at all (no API key configured, API unreachable) | Maybe - check the setup, then report |
+| `bad_request` (400) | FourA's API rejected the arguments, the URL points at FourA's own API, the URL has an unencoded space, or `proxy` names an exit the call cannot use. Nothing is fetched or charged | No - fix the arguments |
+| `auth_failed` (401) | The FourA API key is missing, invalid, or deactivated (not the target site's credentials) | No - fix the FourA key |
+| `forbidden` (403) | The target answered 403 and your `validate` rejected it | No, or switch to `foura_proxy` |
+| `not_found` (404) | The target or endpoint does not exist; on `foura_next_part`, the page is no longer stored | No |
+| `rate_limited` (429) | The platform's shared per-minute allowance, or a 429 from the target that your `validate` rejected | Yes - wait `retryAfter`, otherwise back off |
+| `at_capacity` (503) | The concurrency cap, or the service is switched off for maintenance | Yes - wait `retryAfter` |
+| `service_disabled` (503) | Reserved: maintenance arrives as `at_capacity`, a tool your plan lacks as `plan_limit_feature` | Contact support |
+| `service_unavailable` (503) | Another 503 from upstream | Yes - short backoff |
+| `upstream_error` (`>=500` or 0) | The target answered with a server error or never answered, or FourA's service did not answer in time | Yes - exponential backoff |
+| `upstream_client_error` (4xx) | Another 4xx | Usually no |
+| `upstream_unknown` | The request ran but produced no accepted answer: on `foura_single` the target never answered; on any tool your `validate` rejected a 2xx or 3xx | Investigate `status` and `error` |
+| `no_eligible_proxy` | No proxy matches the strict `exitCountries` scope | Retry later; change the scope only on purpose |
 | `plan_limit_*` (403/429) | Your own FourA plan refused the call, not the target | Only `retryAfter` clears it - see below |
 
-A `plan_limit_` code names which of your plan's limits refused the call: `credits`, `bandwidth`, `rate`, `concurrency`, `browser_daily`, `premium`, or `feature`. It is not the target blocking you, so retrying the same work through another tool spends the rest of the allowance for nothing. Wait out `retryAfter` where there is one, or change the plan.
+A `plan_limit_` code names which of your plan's limits refused the call: `credits`, `bandwidth`, `rate`, `concurrency`, `browser_daily`, `premium`, `feature`, or `serp` (searches). It is not the target blocking you, so retrying the same work through another tool spends the rest of the allowance for nothing. Wait out `retryAfter` where there is one, or change the plan.
 
-LLM agents can read `code` directly for retry logic without parsing prose. Spec reference: [foura.ai/docs/api/errors](https://foura.ai/docs/api/errors).
+LLM agents can read `code` directly for retry logic without parsing prose. Every case in full: [foura.ai/docs/mcp/errors](https://foura.ai/docs/mcp/errors). The same envelope at the REST API layer: [foura.ai/docs/api/errors](https://foura.ai/docs/api/errors).
 
 ### What every result carries
 

@@ -31,7 +31,7 @@ export function createServer(): McpServer {
     title: "FourA",
     version: "0.12.2",
     description:
-      "Reliable web access for AI agents: smart HTTP, rotating proxies, and full-browser rendering.",
+      "Live web data for AI agents: read any public page, follow its API, search Google, and send data.",
     websiteUrl: "https://foura.ai/mcp",
     icons: [
       {

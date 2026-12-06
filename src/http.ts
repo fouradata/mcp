@@ -187,7 +187,20 @@ app.post(
 const methodNotAllowed = (_req: Request, res: Response) => {
   jsonRpcError(res, 405, -32000, "Method not allowed in stateless mode. Use POST /mcp.");
 };
-app.get("/mcp", methodNotAllowed);
+
+function openedInBrowser(req: Request): boolean {
+  const accept = req.get("accept") ?? "";
+  return accept.includes("text/html") && !accept.includes("text/event-stream");
+}
+
+app.get("/mcp", (req: Request, res: Response) => {
+  res.vary("Accept");
+  if (openedInBrowser(req)) {
+    res.redirect(302, LANDING_REDIRECT);
+    return;
+  }
+  methodNotAllowed(req, res);
+});
 app.delete("/mcp", methodNotAllowed);
 
 const server = app.listen(PORT, "0.0.0.0", () => {

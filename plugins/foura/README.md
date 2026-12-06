@@ -25,5 +25,6 @@ the key you chose when you signed in. FourA fetches the page or runs the search 
 
 ## Tools
 
-`foura_auto`, `foura_single`, `foura_proxy`, `foura_browser` and `foura_serp` read; `foura_send` sends data. Full reference:
+`foura_auto`, `foura_single`, `foura_proxy`, `foura_browser` and `foura_serp` read; `foura_send` sends data; `foura_next_part`
+reads the next part of a long page at no cost. Full reference:
 https://foura.ai/docs/mcp/server
