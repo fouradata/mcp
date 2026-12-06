@@ -17,7 +17,7 @@
   <a href="https://www.npmjs.com/package/@fouradata/mcp"><img src="https://img.shields.io/badge/supply_chain-provenance_signed-2ea44f?logo=npm" alt="npm provenance"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/npm/l/@fouradata/mcp?color=2ea44f" alt="MIT license"></a>
   <a href="https://glama.ai/mcp/servers/fouradata/mcp"><img src="https://glama.ai/mcp/servers/fouradata/mcp/badges/score.svg" alt="4A MCP score on Glama"></a>
-  <a href="https://tdqs.dev/reports/gjoo2tatp7"><img src="https://tdqs.dev/reports/gjoo2tatp7/badge.svg" alt="Tool Definition Quality Score for 4A MCP"></a>
+  <a href="https://tdqs.dev/reports/l3xm86dv7p"><img src="https://tdqs.dev/reports/l3xm86dv7p/badge.svg" alt="Tool Definition Quality Score for 4A MCP"></a>
   <a href="https://smithery.ai/servers/foura/mcp"><img src="https://img.shields.io/badge/Smithery-listed-6e56cf" alt="4A on Smithery"></a>
   <a href="https://mcpservers.org/servers/fouradata/mcp"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org"></a>
 </p>
