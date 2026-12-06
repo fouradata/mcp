@@ -2,7 +2,7 @@
 
 All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keepachangelog.com); [SemVer](https://semver.org).
 
-## [Unreleased]
+## [0.12.3] - 2026-12-06
 ### Fixed
 - The README quick start left out `foura_next_part`, and the server's `/llms.txt` said five tools and named four. Both list all seven now, and `foura_next_part` has its own section in the README.
 - The README and `AGENTS.md` said every error carries `service`, `code` and `error`, with `service` one of `auto`, `single`, `proxy` or `browser`. `foura_serp` errors carry `serp`, `foura_send` errors carry `single`, and `foura_next_part` errors carry `code` and `error` only; arguments a tool's input schema rejects come back as text without an envelope. The README code table now lists `output_validation_failed`, `upstream_unknown` and the `serp` plan limit, and describes each code as the tools return it.
