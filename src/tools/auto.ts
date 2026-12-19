@@ -249,7 +249,7 @@ export function registerAutoTool(server: McpServer): void {
         "it is fetched: it escalates from a direct request to a rotating proxy to a full browser only as " +
         "far as the target forces, and returns the session that worked so the next call can replay it. " +
         "On protected targets, or whenever HTTP 200 may still be a challenge or an incomplete page, pass " +
-        "validate.data.accept with a word unique to the real content, as it appears in the raw HTML; auto makes bounded attempts and " +
+        "validate.data.accept with text unique to the real content; auto makes bounded attempts and " +
         "returns either validated content or a failure, and cannot guarantee a match. It owns its own " +
         "retry settings, so there is no maxTries here, and timeout_ms is the budget for every attempt " +
         "together rather than for one. What it cannot do is the reason to reach for another tool: a strict " +
