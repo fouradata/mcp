@@ -38,9 +38,18 @@ function release(overrides = {}) {
     draft: false,
     prerelease: false,
     html_url: `https://github.com/fouradata/mcp/releases/tag/${TAG}`,
+    id: 7,
+    upload_url: "https://uploads.github.com/repos/fouradata/mcp/releases/7/assets{?name,label}",
+    assets: [],
     ...overrides,
   };
 }
+
+const ASSETS = [
+  { name: "foura-claude-plugin.zip", data: Buffer.from("claude") },
+  { name: "foura-chatgpt-plugin.zip", data: Buffer.from("chatgpt") },
+];
+const attached = (names) => names.map((name) => ({ name, state: "uploaded" }));
 
 const options = {
   token: "test-token",
@@ -79,31 +88,90 @@ describe("GitHub release publication", () => {
     assert.equal(requests[0].init.headers.Authorization, "Bearer test-token");
   });
 
-  test("creates a stable release after a missing-tag response", async () => {
+  test("creates a draft, attaches every package, and only then publishes the release", async () => {
     const requests = [];
     const result = await publishGitHubRelease({
       ...options,
+      assets: ASSETS,
       fetchImpl: async (url, init) => {
         requests.push({ url, init });
-        if (requests.length === 1) return new Response(null, { status: 404 });
-        return Response.json(release(), { status: 201 });
+        if (/\/releases\/tags\//.test(url)) return new Response(null, { status: 404 });
+        if (/\/releases\?per_page=/.test(url)) return Response.json([]);
+        if (init.method === "POST" && /\/releases$/.test(url)) return Response.json(release({ draft: true }), { status: 201 });
+        if (/uploads\.github\.com/.test(url)) return Response.json({ name: new URL(url).searchParams.get("name") }, { status: 201 });
+        if (init.method === "PATCH") return Response.json(release({ assets: attached(ASSETS.map((a) => a.name)) }));
+        return new Response(null, { status: 500 });
       },
     });
 
     assert.deepEqual(result, { created: true, url: release().html_url });
-    assert.equal(requests.length, 2);
-    assert.match(requests[1].url, /\/releases$/);
-    assert.equal(requests[1].init.method, "POST");
-    assert.deepEqual(JSON.parse(requests[1].init.body), {
+    const create = requests.find((r) => r.init.method === "POST" && /\/releases$/.test(r.url));
+    assert.deepEqual(JSON.parse(create.init.body), {
       tag_name: TAG,
       target_commitish: SHA,
       name: TAG,
       body: NOTES,
-      draft: false,
+      draft: true,
       prerelease: false,
       generate_release_notes: false,
-      make_latest: "true",
     });
+    const uploads = requests.filter((r) => /uploads\.github\.com/.test(r.url));
+    assert.deepEqual(uploads.map((r) => new URL(r.url).searchParams.get("name")), ASSETS.map((a) => a.name));
+    assert.equal(uploads[0].url, "https://uploads.github.com/repos/fouradata/mcp/releases/7/assets?name=foura-claude-plugin.zip");
+    assert.equal(uploads[0].init.headers["Content-Type"], "application/zip");
+    const publish = requests.findIndex((r) => r.init.method === "PATCH");
+    assert.ok(publish > requests.indexOf(uploads.at(-1)), "the release is published after the last upload");
+    assert.match(requests[publish].url, /\/releases\/7$/);
+    assert.deepEqual(JSON.parse(requests[publish].init.body), { draft: false, make_latest: "true" });
+  });
+
+  test("resumes a draft a failed run left, uploading only what it lacks", async () => {
+    const requests = [];
+    await publishGitHubRelease({
+      ...options,
+      assets: ASSETS,
+      fetchImpl: async (url, init) => {
+        requests.push({ url, init });
+        if (/\/releases\/tags\//.test(url)) return new Response(null, { status: 404 });
+        if (/\/releases\?per_page=/.test(url)) return Response.json([release({ draft: true, assets: attached([ASSETS[0].name]) })]);
+        if (/uploads\.github\.com/.test(url)) return Response.json({}, { status: 201 });
+        if (init.method === "PATCH") return Response.json(release({ assets: attached(ASSETS.map((a) => a.name)) }));
+        return new Response(null, { status: 500 });
+      },
+    });
+    assert.equal(requests.filter((r) => r.init.method === "POST" && /\/releases$/.test(r.url)).length, 0);
+    const uploads = requests.filter((r) => /uploads\.github\.com/.test(r.url));
+    assert.deepEqual(uploads.map((r) => new URL(r.url).searchParams.get("name")), [ASSETS[1].name]);
+  });
+
+  test("fails closed on a published release that lacks a package, since it cannot take one any more", async () => {
+    await assert.rejects(
+      publishGitHubRelease({
+        ...options,
+        assets: ASSETS,
+        fetchImpl: async () => Response.json(release({ assets: attached([ASSETS[0].name]) })),
+      }),
+      /asset foura-chatgpt-plugin\.zip/,
+    );
+  });
+
+  test("fails closed when an upload is refused, and never publishes", async () => {
+    const methods = [];
+    await assert.rejects(
+      publishGitHubRelease({
+        ...options,
+        assets: ASSETS,
+        fetchImpl: async (url, init) => {
+          methods.push(init.method || "GET");
+          if (/\/releases\/tags\//.test(url)) return new Response(null, { status: 404 });
+          if (/\/releases\?per_page=/.test(url)) return Response.json([]);
+          if (init.method === "POST" && /\/releases$/.test(url)) return Response.json(release({ draft: true }), { status: 201 });
+          return new Response(null, { status: 422 });
+        },
+      }),
+      /upload of foura-claude-plugin\.zip returned HTTP 422/,
+    );
+    assert.ok(!methods.includes("PATCH"));
   });
 
   test("fails closed when an existing release differs", async () => {

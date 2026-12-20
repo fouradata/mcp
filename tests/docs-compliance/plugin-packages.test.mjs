@@ -175,13 +175,12 @@ describe("ChatGPT and Codex plugin package", () => {
 });
 
 describe("release packages", () => {
-  test("the publish workflow builds both packages and attaches them to the release it created", () => {
+  test("the release script builds both packages and attaches them before it publishes the release", () => {
+    const script = read("scripts/publish-github-release.mjs").toString("utf8");
+    assert.match(script, /import \{ buildPackages \} from "\.\/build-plugin-packages\.mjs"/);
+    assert.match(script, /buildPackages\(outDir\)/);
     const workflow = read(".github/workflows/publish.yml").toString("utf8");
-    assert.match(workflow, /plugin-packages:\n\s+needs: github-release/);
-    assert.match(workflow, /plugin-packages:[\s\S]*?permissions:\n\s+contents: write/);
-    assert.match(workflow, /node scripts\/build-plugin-packages\.mjs dist-plugins/);
-    for (const pkg of PACKAGES) assert.ok(workflow.includes(`dist-plugins/${pkg.file}`), pkg.file);
-    assert.match(workflow, /GH_TOKEN: \$\{\{ github\.token \}\}/);
+    assert.doesNotMatch(workflow, /gh release upload/, "a published release is immutable: nothing may attach files after it");
   });
 
   test("build the same bytes twice, and each zip holds exactly the plugin files", () => {
