@@ -2,6 +2,10 @@
 
 All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keepachangelog.com); [SemVer](https://semver.org).
 
+## [0.12.8] - 2026-12-20
+### Changed
+- The plugins name their connector 4A, so Claude, Codex and Cursor show 4A where they showed `foura`: the Claude plugin 1.4.0, the Cursor plugin 1.2.0, the ChatGPT and Codex plugin 1.1.0. In Claude Code the tools of the plugin are now `mcp__plugin_foura_4A__*` (were `mcp__plugin_foura_foura__*`), so a permission rule written for the old names asks once more. The tools, their names inside the server and the hosted URL do not change, and a connector or `mcpServers` entry you configured yourself keeps the name you gave it.
+
 ## [0.12.7] - 2026-12-20
 ### Fixed
 - A failed `foura_auto` or `foura_proxy` call whose pages arrived but were rejected only by your `validate.data` told you to retry with backoff, and the same call failed again. Its text now says how many times the site sent its page, quotes the attempt report, and asks for one distinctive word or no `validate.data`. The `code` does not change.

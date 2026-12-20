@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "foura": {
+    "4A": {
       "type": "http",
       "url": "https://mcp.foura.ai/mcp"
     }

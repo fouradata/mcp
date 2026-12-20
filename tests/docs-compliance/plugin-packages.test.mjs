@@ -85,8 +85,14 @@ describe("Claude plugin package", () => {
     assert.match(readme, /https:\/\/foura\.ai\/docs\/mcp\/server/);
   });
 
+  test("names its connector 4A in every plugin, the name Claude, Codex and Cursor show", () => {
+    for (const file of [`${CLAUDE}/.mcp.json`, `${CLAUDE}/mcp.json`, `${OPENAI}/mcp.json`]) {
+      assert.deepEqual(Object.keys(json(file).mcpServers), ["4A"], file);
+    }
+  });
+
   test("connects to the hosted server with sign-in only: no key, no header, no query", () => {
-    assert.deepEqual(json(`${CLAUDE}/.mcp.json`), { mcpServers: { foura: { type: "http", url: MCP_URL } } });
+    assert.deepEqual(json(`${CLAUDE}/.mcp.json`), { mcpServers: { "4A": { type: "http", url: MCP_URL } } });
   });
 });
 
@@ -147,8 +153,8 @@ describe("ChatGPT and Codex plugin package", () => {
   test("declares one remote server with OAuth through client metadata documents", () => {
     const mcp = json(`${OPENAI}/mcp.json`);
     assert.equal(mcp.$schema, AGENT_PLUGINS_MCP_SCHEMA);
-    assert.deepEqual(Object.keys(mcp.mcpServers), ["foura"]);
-    const server = mcp.mcpServers.foura;
+    assert.deepEqual(Object.keys(mcp.mcpServers), ["4A"]);
+    const server = mcp.mcpServers["4A"];
     assert.equal(server.type, "streamable-http");
     assert.equal(server.url, MCP_URL);
     assert.equal(server.headers, undefined);
