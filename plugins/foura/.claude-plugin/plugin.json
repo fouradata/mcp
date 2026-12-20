@@ -1,7 +1,7 @@
 {
   "name": "foura",
   "displayName": "4A",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Live web data for Claude: read any public page through smart HTTP, rotating proxies or a full browser, follow a page's own API, and search Google, signed in with your 4A (FourA) account.",
   "author": {
     "name": "4A",
@@ -10,11 +10,6 @@
   "homepage": "https://foura.ai/mcp",
   "repository": "https://github.com/fouradata/mcp",
   "license": "MIT",
-  "icon": "./assets/logo.png",
-  "documentationUrl": "https://foura.ai/docs/mcp/server",
-  "supportUrl": "https://foura.ai/contact",
-  "privacyPolicyUrl": "https://foura.ai/privacy",
-  "termsOfServiceUrl": "https://foura.ai/terms",
   "keywords": [
     "web",
     "scraping",
