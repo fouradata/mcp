@@ -30,7 +30,7 @@ Start with `foura_auto`: one URL in, typed content out. It chooses the appropria
 
 The included workflows cover product extraction, article cleanup, price monitoring, endpoint checks, and bulk URL fetching.
 
-Use it from Claude Desktop, Claude Code, Cursor, Windsurf, VS Code, or any MCP client. Run the npm package locally or connect to the hosted Streamable HTTP endpoint with the same 4A API key. Both speak MCP protocol revision 2026-07-28 and the earlier revisions back to 2024-10-07, so newer and older clients connect the same way.
+Use it from ChatGPT, Codex, claude.ai, Claude Desktop, Claude Code, Cursor, Windsurf, VS Code, or any MCP client. Run the npm package locally or connect to the hosted Streamable HTTP endpoint with the same 4A API key. Both speak MCP protocol revision 2026-07-28 and the earlier revisions back to 2024-10-07, so newer and older clients connect the same way.
 
 **[Get an API key](https://foura.ai/dashboard/#api-keys) | [Read the MCP docs](https://foura.ai/docs/mcp/server) | [See the package on npm](https://www.npmjs.com/package/@fouradata/mcp)**
 
@@ -80,7 +80,36 @@ Restart the client and `foura_auto`, `foura_single`, `foura_proxy`, `foura_brows
 2. Under Authentication choose **Sign in now**, and under OAuth client **Use Claude's published identity**.
 3. Sign in to 4A, choose the API key the connector uses and whether Claude may send data to sites, then **Allow**.
 
+This link opens the same form with the name and URL filled in: [add 4A to Claude](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=4A&connectorUrl=https%3A%2F%2Fmcp.foura.ai%2Fmcp).
+
 The connector then works in claude.ai, Claude Desktop and the Claude mobile app. You can disconnect it any time under Connected apps in the 4A dashboard. In Claude Code, `claude mcp add --transport http foura https://mcp.foura.ai/mcp` and then `/mcp` signs in the same way.
+
+## Quick Start - the 4A plugin for Claude
+
+The plugin adds the same connector plus a skill that tells Claude which tool fits each task.
+
+- **claude.ai, Claude Desktop and Cowork:** Customize > Plugins > Add > Add marketplace, enter `fouradata/mcp`, install 4A, then connect 4A under Connectors on the plugin page and sign in.
+- **A whole Team or Enterprise organization:** an Owner uploads `foura-claude-plugin.zip` from the [latest release](https://github.com/fouradata/mcp/releases/latest) in Organization settings > Plugins, and adds the connector in Organization settings > Connectors with the URL `https://mcp.foura.ai/mcp`.
+- **Claude Code:** `claude plugin marketplace add fouradata/mcp`, then `claude plugin install foura@fouradata`, then `/mcp` to sign in.
+
+Details: [plugins/foura/README.md](./plugins/foura/README.md).
+
+## Quick Start - ChatGPT and Codex
+
+**ChatGPT on the web** (Business, Enterprise and Edu workspaces, where admins and owners add custom servers):
+
+1. Open [chatgpt.com/plugins](https://chatgpt.com/plugins), select **+** and then **Add custom MCP server**.
+2. Name: `4A`. Description: `Live web data for AI agents: read any public page, follow its API, search Google, and send data.`
+3. Connection: `https://mcp.foura.ai/mcp`. Authentication: **OAuth**, with the client ID and secret left empty.
+4. Select **I understand and want to continue**, then **Create as a plugin**.
+5. Sign in to 4A, choose the API key the connection uses and whether ChatGPT may send data to sites, then **Allow**.
+
+In a new chat, type `@` and pick 4A. ChatGPT asks before it runs `foura_send`, the one tool that sends data.
+
+**ChatGPT desktop app and Codex** (the 4A plugin, with its logo and a skill):
+
+- **Codex:** `codex plugin marketplace add fouradata/mcp`, then open `/plugins` and install 4A. You sign in to 4A when you install it.
+- **A ChatGPT Business or Enterprise workspace:** an admin opens Admin console > the workspace > Plugins > Add > Import marketplace with the source `https://github.com/fouradata/mcp`, or uploads `foura-chatgpt-plugin.zip` from the [latest release](https://github.com/fouradata/mcp/releases/latest) with Add > Upload plugin. Each member installs 4A and signs in with their own 4A account. ChatGPT marks plugins added this way **Desktop only**: they run in the ChatGPT desktop app and in Codex, and on the web you use the custom server above.
 
 ## Quick Start - hosted (Streamable HTTP)
 

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "foura",
+  "version": "1.0.0",
+  "description": "Live web data for AI agents: read any public page through smart HTTP, rotating proxies or a full browser, follow a page's own API, and search Google, signed in with your 4A (FourA) account.",
+  "author": {
+    "name": "4A",
+    "url": "https://foura.ai"
+  },
+  "homepage": "https://foura.ai/mcp",
+  "repository": "https://github.com/fouradata/mcp",
+  "license": "MIT",
+  "keywords": [
+    "web",
+    "scraping",
+    "proxy",
+    "browser",
+    "search",
+    "serp"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "4A",
+        "shortDescription": "Live web data for AI agents",
+        "longDescription": "Read any public web page through smart HTTP, rotating proxies or a full browser, follow the API a JavaScript page calls, and search Google, signed in with your 4A (FourA) account. Pages come back as markdown, and a long page comes in parts you read on at no cost. Sending data to a site is a separate tool that asks before it runs. Each call spends credits, or searches for Google results, from your 4A account.",
+        "developerName": "4A",
+        "category": "Data & Analytics",
+        "capabilities": [
+          "Read any public web page",
+          "Search Google",
+          "Follow the API a page calls",
+          "Send data to a site"
+        ],
+        "websiteURL": "https://foura.ai/mcp",
+        "supportURL": "https://foura.ai/contact",
+        "privacyPolicyURL": "https://foura.ai/privacy",
+        "termsOfServiceURL": "https://foura.ai/terms",
+        "defaultPrompt": [
+          "Search Google for this week's news on a topic and summarize the top results",
+          "Read this page and put every product name and price into a table",
+          "Find the API this page loads its data from and fetch the first page of results"
+        ],
+        "brandColor": "#6366f1",
+        "brandColorDark": "#818cf8",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      }
+    }
+  }
+}

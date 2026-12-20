@@ -24,6 +24,7 @@ const BRAND_FILES = [
   "gemini-extension.json", ".claude-plugin/marketplace.json", ".cursor-plugin/marketplace.json",
   "plugins/foura/README.md", "plugins/foura/skills/web-data/SKILL.md",
   "plugins/foura/.claude-plugin/plugin.json", "plugins/foura/.cursor-plugin/plugin.json",
+  ".agents/plugins/marketplace.json", "plugins/foura-openai/plugin.json", "plugins/foura-openai/skills/web-data/SKILL.md",
   ...sources("src"),
 ];
 
@@ -31,6 +32,7 @@ const HINTED = [
   "README.md", "AGENTS.md", "CLAUDE.md", "plugins/foura/README.md", "plugins/foura/skills/web-data/SKILL.md",
   "Dockerfile.stdio", ".claude-plugin/marketplace.json", ".cursor-plugin/marketplace.json",
   "plugins/foura/.claude-plugin/plugin.json", "plugins/foura/.cursor-plugin/plugin.json", "src/server.ts",
+  "plugins/foura-openai/plugin.json", "plugins/foura-openai/skills/web-data/SKILL.md",
 ];
 
 let client;
