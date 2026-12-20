@@ -369,6 +369,47 @@ describe("protocol 2026-07-28 and the 2025 era on one endpoint", () => {
     }
   });
 
+  test("4b. a slow tools/call on 2026-07-28 streams keepalives before its result, so no proxy or client cuts it", async () => {
+    const upstream = createServer((req, res) => {
+      req.resume();
+      req.on("end", () => {
+        setTimeout(() => {
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(JSON.stringify({ status: 200, data: "slow ok", total_time: 3 }));
+        }, 3000);
+      });
+    });
+    await new Promise((r) => upstream.listen(0, "127.0.0.1", r));
+    const local = await startLocalServer({ env: {
+      FOURA_API_BASE: `http://127.0.0.1:${upstream.address().port}`,
+      FOURA_MCP_KEEPALIVE_MS: "500",
+    } });
+    try {
+      const started = Date.now();
+      const res = await modernCall(
+        "tools/call",
+        { name: "foura_single", arguments: { method: "GET", url: "https://1.1.1.1/" } },
+        { name: "foura_single", key: "pk_test_modern", base: local.url },
+      );
+      const firstByteAfter = Date.now() - started;
+      assert.equal(res.statusCode, 200);
+      assert.match(res.headers["content-type"] ?? "", /^text\/event-stream/);
+      const chunks = [];
+      for await (const chunk of res.body) chunks.push({ at: Date.now() - started, text: chunk.toString() });
+      const text = chunks.map((c) => c.text).join("");
+      const firstResultAt = chunks.find((c) => c.text.includes("data: "))?.at;
+      assert.ok(firstByteAfter < 1500, `first byte after ${firstByteAfter} ms`);
+      assert.match(chunks[0].text, /^: keepalive/);
+      assert.ok(firstResultAt >= 2900, `result after ${firstResultAt} ms`);
+      const body = JSON.parse(text.split("\n").filter((l) => l.startsWith("data: ")).pop().slice(6));
+      assert.notEqual(body.result.isError, true);
+      assert.match(JSON.stringify(body.result), /slow ok/);
+    } finally {
+      await local.close();
+      await new Promise((r) => upstream.close(r));
+    }
+  });
+
   test("5. resources/read of a missing payload -> -32602 carrying the uri", async () => {
     const uri = "foura-mcp://payload/00000000-0000-4000-8000-000000000000";
     const res = await modernCall("resources/read", { uri }, { name: uri, key: "pk_test_modern" });
