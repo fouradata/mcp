@@ -10,9 +10,12 @@ Claude which of the seven tools to use for each kind of task.
 
 ### claude.ai, Claude Desktop and Cowork
 
-1. Open Customize > Plugins and select Add > Add marketplace.
-2. Enter `fouradata/mcp` and install 4A from it.
+1. In claude.ai in your browser, open Customize > Plugins and select Add > Add marketplace.
+2. Enter `fouradata/mcp`, open 4A and add it.
 3. On the 4A plugin page, connect 4A under Connectors and sign in to 4A in your browser.
+
+Added from claude.ai, the plugin is on your account, so it is also in Claude Desktop, Cowork, the Claude mobile app and
+Claude Code. If Claude Desktop shows 4A as Installed locally, it is on that computer only: add it once from claude.ai.
 
 To install from a file instead, download `foura-claude-plugin.zip` from the
 [latest release](https://github.com/fouradata/mcp/releases/latest) and use Add > Upload plugin.
