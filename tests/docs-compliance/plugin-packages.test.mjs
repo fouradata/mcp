@@ -65,18 +65,24 @@ function unzip(buffer) {
 describe("Claude plugin package", () => {
   const manifest = json(`${CLAUDE}/.claude-plugin/plugin.json`);
 
-  test("names its icon, and the icon is a square PNG Anthropic's directory accepts", () => {
-    assert.equal(manifest.icon, "./assets/logo.png");
-    const icon = png(`${CLAUDE}/assets/logo.png`);
+  test("has only the keys Claude's marketplace sync reads, so adding the marketplace shows no warning", () => {
+    const synced = ["name", "displayName", "version", "description", "author", "homepage", "repository", "license", "keywords"];
+    assert.deepEqual(Object.keys(manifest).filter((key) => !synced.includes(key)), []);
+    assert.match(manifest.homepage, /^https:\/\/foura\.ai\//);
+  });
+
+  test("keeps its icon where Anthropic's directory looks for it: a square PNG it accepts", () => {
+    assert.deepEqual(read(`${CLAUDE}/.claude-plugin/icon.png`), read(`${CLAUDE}/assets/logo.png`));
+    const icon = png(`${CLAUDE}/.claude-plugin/icon.png`);
     assert.equal(icon.width, icon.height);
     assert.ok(icon.width >= 512 && icon.width <= 2048, `icon is ${icon.width}px`);
     assert.ok(icon.bytes < 2 * 1024 * 1024);
   });
 
-  test("carries the listing links, all HTTPS on foura.ai", () => {
-    for (const key of ["homepage", "documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"]) {
-      assert.match(manifest[key], /^https:\/\/foura\.ai\//, key);
-    }
+  test("links its privacy policy and full reference in its README", () => {
+    const readme = read(`${CLAUDE}/README.md`).toString("utf8");
+    assert.match(readme, /Privacy policy: https:\/\/foura\.ai\/privacy/);
+    assert.match(readme, /https:\/\/foura\.ai\/docs\/mcp\/server/);
   });
 
   test("connects to the hosted server with sign-in only: no key, no header, no query", () => {
@@ -198,7 +204,7 @@ describe("release packages", () => {
         assert.ok(statSync(a[i].file).size > 0);
       }
       const claude = unzip(readFileSync(a[0].file));
-      assert.ok(claude.has(".claude-plugin/plugin.json") && claude.has(".mcp.json") && claude.has("skills/web-data/SKILL.md"));
+      assert.ok(claude.has(".claude-plugin/plugin.json") && claude.has(".claude-plugin/icon.png") && claude.has(".mcp.json") && claude.has("skills/web-data/SKILL.md"));
       assert.ok(!claude.has("mcp.json") && ![...claude.keys()].some((name) => name.startsWith(".cursor-plugin/")));
       const openai = unzip(readFileSync(a[1].file));
       assert.ok(openai.has("plugin.json") && openai.has("mcp.json") && openai.has("skills/web-data/SKILL.md"));

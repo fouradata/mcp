@@ -2,6 +2,10 @@
 
 All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keepachangelog.com); [SemVer](https://semver.org).
 
+## [0.12.6] - 2026-12-20
+### Fixed
+- Adding the `fouradata/mcp` marketplace in Claude's web app or Claude Desktop marked it "Synced with warnings": the Claude plugin's `plugin.json` carried `icon`, `documentationUrl`, `supportUrl`, `privacyPolicyUrl` and `termsOfServiceUrl`, which Claude's marketplace sync does not read and strips with a warning. The plugin (1.3.1) now carries only the keys Claude reads, keeps its icon at `.claude-plugin/icon.png`, and links its privacy policy and documentation in its README. `foura-claude-plugin.zip` carries the same files. No tool, schema or result changes.
+
 ## [0.12.5] - 2026-12-20
 ### Fixed
 - The 0.12.4 GitHub release went out without `foura-claude-plugin.zip` and `foura-chatgpt-plugin.zip`: a published release no longer takes new files, and the zips were added after publishing. A release is now created as a draft, both zips are attached, and only then is it published. 0.12.5 is the first release that carries them. No tool, schema or result changes.
