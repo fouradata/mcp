@@ -2,11 +2,12 @@
 
 All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keepachangelog.com); [SemVer](https://semver.org).
 
-## [Unreleased]
+## [0.12.7] - 2026-12-20
 ### Fixed
 - A failed `foura_auto` or `foura_proxy` call whose pages arrived but were rejected only by your `validate.data` told you to retry with backoff, and the same call failed again. Its text now says how many times the site sent its page, quotes the attempt report, and asks for one distinctive word or no `validate.data`. The `code` does not change.
 ### Changed
 - `validate.data` on `foura_auto`, `foura_single` and `foura_proxy` is matched against the raw response body, as before, and the tool descriptions now say what that means for a page: the HTML, not the markdown or text the tool returns, where words that look adjacent on the page are often in separate tags. They ask for one distinctive word per entry rather than a phrase. `foura_browser` `checkText` is matched the same way and says so too. `foura_auto` `validate.data.fail` says not to list a bot-check vendor's script or path names, which real pages load too. `AGENTS.md`, the skill both plugins carry and the `smart_fetch` prompt say the same.
+- The plugins carry the new skill text under new versions, so an installed plugin updates: the Claude plugin 1.3.2, the Cursor plugin 1.1.1, the ChatGPT and Codex plugin 1.0.1.
 
 ## [0.12.6] - 2026-12-20
 ### Fixed
