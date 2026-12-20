@@ -2,6 +2,15 @@
 
 All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keepachangelog.com); [SemVer](https://semver.org).
 
+## [0.12.4] - 2026-12-20
+### Added
+- A plugin for ChatGPT and Codex in `plugins/foura-openai`, in the Agent Plugins format: the 4A name, short and long description, logo and composer icon, website, support, privacy and terms links, three example prompts, the same skill as the Claude plugin, and the hosted server with OAuth sign-in. `.agents/plugins/marketplace.json` lists it, so `codex plugin marketplace add fouradata/mcp` installs it in Codex and a ChatGPT Business or Enterprise workspace can import it.
+- Every release carries `foura-claude-plugin.zip` and `foura-chatgpt-plugin.zip` for Upload plugin in Claude and in a ChatGPT workspace. Both are built byte for byte the same from the tagged commit.
+- The README shows how to add 4A to ChatGPT on the web, to the ChatGPT desktop app and Codex, and the Claude plugin to Claude's web app, Claude Desktop, Cowork and Claude Code, with a link that opens Claude's add-connector form filled in.
+### Changed
+- The Claude plugin names its icon and its documentation, support and terms pages.
+- The skill both plugins carry says the user is asked before `foura_send` runs, without naming one client.
+
 ## [0.12.3] - 2026-12-06
 ### Fixed
 - The README quick start left out `foura_next_part`, and the server's `/llms.txt` said five tools and named four. Both list all seven now, and `foura_next_part` has its own section in the README.

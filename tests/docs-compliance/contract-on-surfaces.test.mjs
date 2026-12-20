@@ -83,6 +83,7 @@ before(async () => {
     "CONTRIBUTING.md": read("CONTRIBUTING.md"),
     "plugins/foura/README.md": read("plugins/foura/README.md"),
     "plugins/foura/skills/web-data/SKILL.md": read("plugins/foura/skills/web-data/SKILL.md"),
+    "plugins/foura-openai/skills/web-data/SKILL.md": read("plugins/foura-openai/skills/web-data/SKILL.md"),
     "hosted /llms.txt": LLMS_TXT,
   };
 });
@@ -119,7 +120,7 @@ describe("public texts state the contract the server publishes", () => {
 
   test("every text that presents the tool set names every tool", () => {
     const missing = [];
-    for (const file of ["README.md", "AGENTS.md", "CLAUDE.md", "plugins/foura/README.md", "plugins/foura/skills/web-data/SKILL.md", "hosted /llms.txt"]) {
+    for (const file of ["README.md", "AGENTS.md", "CLAUDE.md", "plugins/foura/README.md", "plugins/foura/skills/web-data/SKILL.md", "plugins/foura-openai/skills/web-data/SKILL.md", "hosted /llms.txt"]) {
       const present = toolNamesIn(surfaces[file]);
       for (const name of names) if (!present.has(name)) missing.push(`${file}: ${name}`);
     }
