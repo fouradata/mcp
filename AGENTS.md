@@ -16,7 +16,9 @@ already stored, at no cost.
 
 - **`foura_auto`** - the default. Give it a `url`; it returns the content and picks the fetch
   method for you. Use this first unless you need explicit control. Optional
-  `validate.data.accept` lets it tell a real page from a challenge page.
+  `validate.data.accept` lets it tell a real page from a challenge page. It is matched against the
+  raw HTML, not the markdown you read, where words that look adjacent are often in separate tags,
+  so give one distinctive word, not a phrase.
 - **`foura_single`** - one fast HTTP request. Static pages and JSON APIs. A full browser header
   set is sent by default (`unblocker`); set `browser`, `os`, or `version` when a target refuses
   the default Chrome.

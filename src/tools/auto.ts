@@ -53,8 +53,8 @@ const AutoValidateSchema = z
       .describe("Header validation: pass when an accepted header matches, fail when a blocklisted header matches."),
     data: z
       .object({
-        accept: z.array(z.string()).optional().describe("Case-sensitive substrings the final body must contain. Use this on protected targets to distinguish the real page from a challenge page."),
-        fail: z.array(z.string()).optional().describe("Substrings the final body must not contain"),
+        accept: z.array(z.string()).optional().describe("Case-sensitive substrings the final raw body must contain. Matched in the raw HTML, not the markdown or text you are shown: words that look adjacent on the page are often in separate tags there, so give one distinctive word per entry, not a phrase. Use this on protected targets to distinguish the real page from a challenge page."),
+        fail: z.array(z.string()).optional().describe("Substrings the final raw body must not contain. Auto already turns away the challenge pages it recognizes; do not list a vendor's script or path names here, as real pages load them too."),
       })
       .optional()
       .describe("Body validation: pass when the body contains an expected substring (accept), fail when it contains a blocked one (fail)."),
@@ -289,7 +289,7 @@ export function registerAutoTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.12.6 (auto)",
+          "User-Agent": "foura-mcp/0.12.7 (auto)",
         },
         body: JSON.stringify(upstreamBody),
         headersTimeout: 200_000,

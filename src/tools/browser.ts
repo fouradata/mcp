@@ -151,7 +151,7 @@ const browserInputShape = {
   checkText: z
     .string()
     .optional()
-    .describe("Validate the rendered HTML once navigation completes. This is a substring check, not a waiter, and it doesn't poll. A missing substring returns an error envelope. Example: \"add to cart\" for a product page."),
+    .describe("Validate the rendered HTML once navigation completes. This is a substring check, not a waiter, and it doesn't poll. A missing substring returns an error envelope. Words that look adjacent on the page are often in separate tags in the HTML, so give one distinctive word, not a phrase. Example: \"Add\" or \"cart\" for a product page."),
   unblocker: z
     .boolean()
     .optional()
@@ -210,7 +210,7 @@ export function registerBrowserTool(server: McpServer): void {
         headers: {
           "X-API-Key": getApiKey(),
           "Content-Type": "application/json",
-          "User-Agent": "foura-mcp/0.12.6 (browser)",
+          "User-Agent": "foura-mcp/0.12.7 (browser)",
         },
         body: JSON.stringify(upstreamBody),
       });

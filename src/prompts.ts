@@ -201,7 +201,7 @@ export function registerPrompts(server: McpServer): void {
               `Fetch ${url} using the foura_auto tool. It picks the fetch method for you (direct request, rotating proxy, or full browser) and tries common bot-protection paths - you do not need to choose between foura_single / foura_proxy / foura_browser.\n\n` +
               (must_contain
                 ? `Pass validate.data.accept:["${must_contain}"] so only the real page containing "${must_contain}" counts as success. Auto makes bounded attempts and returns an error if none satisfies the validation.\n\n`
-                : `If the first response looks like a challenge / block page rather than real content, re-call with validate.data.accept:["<a string the real page must contain>"] so auto knows what success looks like.\n\n`) +
+                : `If the first response looks like a challenge / block page rather than real content, re-call with validate.data.accept:["<one distinctive word the real page's raw HTML contains>"] so auto knows what success looks like.\n\n`) +
               `The response includes completion details and a session ({proxy, cookies, userAgent}). For a plain follow-up, call foura_single with session.proxy as proxy, session.userAgent as a User-Agent header, and session.cookies serialized as a Cookie header. To read an API the page itself calls, also send the page URL as a Referer header. For JavaScript, pass the session values to the matching foura_browser fields.\n\n` +
               (extract
                 ? `From the returned content, extract: ${extract}. Return the result as JSON.`

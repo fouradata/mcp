@@ -24,6 +24,14 @@ function nextStep(code: string, retryAfter: unknown): string | null {
   return null;
 }
 
+function ruleRejected(report: unknown): string | null {
+  const r = report as { contentRejected?: unknown; summary?: unknown } | null | undefined;
+  const n = r && typeof r.contentRejected === "number" ? r.contentRejected : 0;
+  if (n <= 0) return null;
+  const summary = typeof r?.summary === "string" && r.summary ? ` ${r.summary.replace(/\s*\.?\s*$/, ".")}` : "";
+  return `The site sent its page ${n} time(s) and only your validate.data rejected it.${summary} validate.data is matched in the raw HTML, where words that look adjacent are often in separate tags: retry with one distinctive word, or without validate.data. The same call again will not pass.`;
+}
+
 export function pageBlock(page: string): string {
   if (!page) return "";
   const id = randomBytes(4).toString("hex");
@@ -59,9 +67,10 @@ export function withResultText<T>(result: T): T {
     }
     return withText(r, found.at, `${found.text}\n\n${JSON.stringify(r.structuredContent)}`) as T;
   }
-  const s = r.structuredContent as { code?: unknown; retryAfter?: unknown };
+  const s = r.structuredContent as { code?: unknown; retryAfter?: unknown; attemptReport?: unknown };
   if (typeof s.code !== "string" || !s.code) return result;
-  const step = nextStep(s.code, s.retryAfter);
+  const rejected = ruleRejected(s.attemptReport);
+  const step = rejected ? rejected : nextStep(s.code, s.retryAfter);
   return withText(r, found.at, `${found.text}\nCode: ${s.code}.${step ? ` ${step}` : ""}`) as T;
 }
 
