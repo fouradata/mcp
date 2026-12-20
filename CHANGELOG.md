@@ -2,6 +2,10 @@
 
 All notable changes to `@fouradata/mcp`. Format: [Keep a Changelog](https://keepachangelog.com); [SemVer](https://semver.org).
 
+## [0.12.9] - 2026-12-20
+### Fixed
+- Over the Streamable HTTP transport (the hosted server and `node dist/http.js`), a client speaking protocol 2026-07-28 got nothing back until the tool had finished: no headers and no bytes. A call that ran longer than 60 seconds, such as `foura_auto` working through its default budget, was cut by a proxy in front of the server or by the client's own wait, and the caller saw a gateway timeout instead of the result or the reason it failed. A 2026-07-28 answer is now an event stream, as 2025-era answers already were: it opens at once, carries a keepalive comment every 15 seconds while the tool runs, and ends with the result. `FOURA_MCP_KEEPALIVE_MS` sets the interval; a value that is not a positive number keeps 15 seconds. No tool, schema or result changes.
+
 ## [0.12.8] - 2026-12-20
 ### Changed
 - The plugins name their connector 4A, so Claude, Codex and Cursor show 4A where they showed `foura`: the Claude plugin 1.4.0, the Cursor plugin 1.2.0, the ChatGPT and Codex plugin 1.1.0. In Claude Code the tools of the plugin are now `mcp__plugin_foura_4A__*` (were `mcp__plugin_foura_foura__*`), so a permission rule written for the old names asks once more. The tools, their names inside the server and the hosted URL do not change, and a connector or `mcpServers` entry you configured yourself keeps the name you gave it.

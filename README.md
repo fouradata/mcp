@@ -433,6 +433,7 @@ Configurable environment:
 | `PORT` | `3076` | HTTP listen port |
 | `FOURA_API_BASE` | `https://api.foura.ai/api` | Upstream 4A REST base URL |
 | `FOURA_MCP_PAYLOADS_DIR` | `/data/payloads` | Where offloaded responses are cached on disk |
+| `FOURA_MCP_KEEPALIVE_MS` | `15000` | HTTP transport: interval of the keepalive comments on an answer stream while a tool runs |
 
 See [DEVELOPMENT.md](./DEVELOPMENT.md) for the local build and test workflow.
 
