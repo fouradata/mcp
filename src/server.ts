@@ -29,7 +29,7 @@ export function createServer(): McpServer {
   const server = new McpServer({
     name: "foura-mcp",
     title: "4A",
-    version: "0.12.4",
+    version: "0.12.5",
     description:
       "Live web data for AI agents: read any public page, follow its API, search Google, and send data.",
     websiteUrl: "https://foura.ai/mcp",

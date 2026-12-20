@@ -33,18 +33,3 @@ jobs:
         run: node scripts/publish-github-release.mjs "$GITHUB_REF_NAME"
         env:
           GITHUB_TOKEN: ${{ github.token }}
-  plugin-packages:
-    needs: github-release
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: '26' }
-      - name: Build the Claude and ChatGPT plugin packages
-        run: node scripts/build-plugin-packages.mjs dist-plugins
-      - name: Attach the plugin packages to the release
-        run: gh release upload "$GITHUB_REF_NAME" dist-plugins/foura-claude-plugin.zip dist-plugins/foura-chatgpt-plugin.zip --clobber
-        env:
-          GH_TOKEN: ${{ github.token }}
