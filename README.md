@@ -88,7 +88,7 @@ The connector then works in claude.ai, Claude Desktop and the Claude mobile app.
 
 The plugin adds the same connector plus a skill that tells Claude which tool fits each task.
 
-- **claude.ai, Claude Desktop and Cowork:** Customize > Plugins > Add > Add marketplace, enter `fouradata/mcp`, install 4A, then connect 4A under Connectors on the plugin page and sign in.
+- **claude.ai, Claude Desktop and Cowork:** in claude.ai in your browser, Customize > Plugins > Add > Add marketplace, enter `fouradata/mcp`, add 4A, then connect 4A under Connectors on the plugin page and sign in. Added from claude.ai, the plugin is on your account in every Claude app; if Claude Desktop shows it as Installed locally, add it once from claude.ai.
 - **A whole Team or Enterprise organization:** an Owner uploads `foura-claude-plugin.zip` from the [latest release](https://github.com/fouradata/mcp/releases/latest) in Organization settings > Plugins, and adds the connector in Organization settings > Connectors with the URL `https://mcp.foura.ai/mcp`.
 - **Claude Code:** `claude plugin marketplace add fouradata/mcp`, then `claude plugin install foura@fouradata`, then `/mcp` to sign in.
 
